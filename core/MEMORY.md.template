@@ -1,0 +1,90 @@
+# MEMORY.md — <NOM DU PROJET>
+
+Ce qui a été décidé, et ce qui a déjà fait mal. Pas un journal de bord : le
+suivi des tâches vit dans `specs/README.md`, pas ici.
+
+**La règle du tri, avant d'écrire une ligne :**
+
+> *Est-ce que ce sera encore vrai la semaine prochaine, et est-ce que
+> quelqu'un d'autre en aurait besoin ?*
+
+Deux oui → ça s'écrit. Un seul non → non. Un fichier de mémoire qui contient
+tout ne se lit plus, et une mémoire qu'on ne lit plus ne sert à rien.
+
+**Format d'une entrée** : `- **AAAA-MM-JJ** — <le fait>. <la conséquence pratique>.`
+
+Dates toujours absolues. « La semaine dernière » ne veut plus rien dire dans
+six mois.
+
+---
+
+## Décisions techniques
+
+Les choix structurants et **leur pourquoi**. Le pourquoi compte plus que le
+choix : sans lui, la décision sera défaite par la première personne qui trouve
+qu'elle est bizarre.
+
+Ce qui mérite une entrée : un choix de bibliothèque, un pattern imposé, une
+option écartée, une contrainte qui a façonné l'architecture.
+
+Ce qui n'en mérite pas : ce qui est déjà lisible dans `ARCHI.md` ou dans le
+code.
+
+_(vide — première entrée au premier choix non évident)_
+
+<!-- Exemple de ce qu'on attend :
+- **2026-01-15** — Rendu côté serveur par défaut, `"use client"` seulement sur
+  les composants qui ont besoin d'un état. Choisi parce que les pages de liste
+  chargeaient 400 ko de JS pour afficher du texte. Conséquence : toute nouvelle
+  page part serveur, et passer client se justifie.
+-->
+
+---
+
+## Pièges déjà payés
+
+Ce qui a fait perdre du temps une fois. On l'écrit pour ne pas le repayer.
+
+C'est la section la plus utile du fichier, et la plus souvent vide parce qu'on
+oublie de l'alimenter au moment où ça fait mal.
+
+_(vide)_
+
+<!-- Exemple :
+- **2026-01-22** — Les migrations tournent dans une transaction unique : un
+  `ALTER TYPE` sur un enum y échoue toujours. Il faut le sortir dans sa propre
+  migration. Deux heures perdues à croire à un problème de droits.
+-->
+
+---
+
+## Contraintes externes
+
+Ce qui vient de l'extérieur et qu'on ne choisit pas : limites d'API, quotas,
+formats imposés, dépendances qui bougent, contraintes légales.
+
+_(vide)_
+
+---
+
+## À ne pas refaire
+
+Les fausses bonnes idées déjà essayées, et pourquoi elles ont été abandonnées.
+Sans cette section, elles reviennent tous les trois mois.
+
+_(vide)_
+
+---
+
+## Comment ce fichier se remplit
+
+Après une tâche significative, tu te poses la question du tri ci-dessus. Si la
+réponse est oui, tu ajoutes l'entrée **au moment où c'est frais** — pas plus
+tard, parce que plus tard on a oublié le pourquoi et il ne reste que le quoi.
+
+Si une entrée devient fausse, **corrige-la ou supprime-la**. Une mémoire
+périmée est pire qu'une mémoire vide : elle est suivie avec la même confiance
+qu'une entrée juste.
+
+Une entrée qui dépasse quatre lignes ne va pas ici : condense-la et pointe vers
+le fichier qui porte le détail.

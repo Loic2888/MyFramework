@@ -1,0 +1,211 @@
+# CLAUDE.md — <NOM DU PROJET>
+
+Ce fichier est lu **automatiquement** par Claude Code à chaque démarrage de session
+dans ce dossier. Rien à lancer : ce qui est écrit ici s'applique tout seul.
+
+> Garde-le court. Ce qui est long part dans `.claude/rules/` et se lit à la demande.
+
+## Références
+
+- **PRD** (le quoi) : `<docs/prd.md>` · **Architecture** (le comment) : `<docs/architecture.md>`
+- **Suivi des tâches (source de vérité)** : `<lien vers ton tracker : Linear / ClickUp / GitHub Issues>`
+- **Tâches et convergence** : `<specs/README.md>` — l'index des tâches, et
+  `/apex-converge` pour confronter le code à leurs critères
+- **Règles détaillées** : `.claude/rules/git-pr.md` · `.claude/rules/tickets.md`
+  · `.claude/rules/constitution.md`
+- **Comment on modifie ce projet** : [`AGENTS.md`](AGENTS.md) — autonomie,
+  relecture, suppressions, secrets. **À lire avant d'écrire du code.**
+- **Ce qui a été décidé et ce qui a fait mal** : [`MEMORY.md`](MEMORY.md)
+
+## Stack
+
+`<framework + langage>` · `<UI>` · `<base de données>` · `<hébergement>` · région `<xx>`
+
+## Structure
+
+```
+<arborescence de premier niveau, 5 à 10 lignes max>
+```
+
+## Commandes
+
+| Quoi | Commande |
+|---|---|
+| Dev | `<npm run dev>` |
+| Typecheck | `<npm run typecheck>` |
+| Lint | `<npm run lint>` |
+| Tests | `<npm run test>` |
+| Build | `<npm run build>` |
+
+> Claude lance ces commandes pour se valider. Si les noms ne sont pas exacts,
+> il valide dans le vide — vérifie-les contre ton `package.json`.
+
+---
+
+## 🧭 Routage
+
+**La demande, d'abord — une seule question :**
+
+1. **C'est petit et je sais déjà où ?** (typo, renommage, import, wiring,
+   question sur le code, lecture) → **fais-le directement.** Pas de workflow,
+   pas d'agent. *C'est le cas le plus fréquent.*
+2. **Sinon** → **`apex`**. Bug ou feature : `-x -b`. Code couvert par des
+   tests : ajoute `-t`.
+
+Entre les deux, prends la voie légère et **propose** la lourde — un routeur qui
+sur-réagit finit désactivé. Annonce en une ligne la voie que tu prends.
+
+**Deux préalables — ce ne sont pas des voies, ce sont des choses à faire avant :**
+
+- **On lance un produit et il n'y a ni PRD ni specs** → **`/start`**, qui
+  enchaîne validation de l'idée → PRD → architecture → tâches, avec un point
+  d'arrêt entre chaque. Puis `apex` sur chaque tâche. Ce qui le déclenche,
+  c'est l'intention de construire un produit — pas un repo vide.
+- **Projet gros, plusieurs domaines, et `.claude/agents/` est vide** →
+  **`/myteam`**, **une seule fois**. Il écrit les agents *et* la règle
+  d'orchestration qui les met au travail. `apex -m` les réutilisera ensuite.
+
+**Et une question, quand le travail est censé être fini** : « est-ce que ce
+qu'on a construit correspond à ce qui était spécifié ? » → **`/apex-converge`**,
+qui relit `specs/` contre le code et rend un verdict binaire. Ce n'est pas une
+voie de routage — c'est une mesure, et elle n'écrit jamais de code.
+
+**Un cas à part — symptôme sans bug identifié** (« regarde ce qui bug ») :
+apex corrige un bug nommé, il n'en cherche pas. Reproduis d'abord — repro,
+erreurs réelles, bug nommé — et seulement alors `apex -x -b "<le bug>"`.
+
+Les commands (`/start`, `/myteam`, `/apex-converge`, `saas-*`) ne s'auto-invoquent **jamais** :
+elles n'existent que si l'utilisateur les tape. Pour en appliquer une toi-même,
+**lis son fichier dans `.claude/commands/` et suis-le en entier**. Seul `apex`
+est une skill, donc la seule chose que tu peux déclencher de ta propre
+initiative.
+
+Le routage ne dispense d'aucun garde-fou de la section suivante.
+Détail — signaux, choix des flags, cas limites : `.claude/rules/routing.md`.
+
+## 🥇 Garde-fous — à respecter par toute session Claude
+
+Ces six règles sont volontairement **dans ce fichier** et pas dans `rules/` :
+elles sont chargées à chaque session, sans exception. Les points 1 et 3 sont
+en plus **bloqués en dur** par `.claude/hooks/git-guardrail.py`.
+
+1. **Jamais de push direct sur `main`.** Même avec les droits admin, on ne
+   bypasse pas. Toute modif de code passe par une **branche + PR**.
+2. **1 ticket = 1 branche = 1 PR.** Le nom de branche porte l'ID du ticket :
+   `<user>/<id>-<slug>`. C'est lui qui lie la PR au ticket et qui déclenche
+   l'automatisation de statut. Sans l'ID, plus rien ne se synchronise.
+3. **Commits et titres de PR sémantiques** (Conventional Commits) :
+   `type(scope): sujet` — type ∈ `feat` `fix` `docs` `style` `refactor` `perf`
+   `test` `chore` `build` `ci` `revert`. Sujet à l'impératif, minuscule, sans
+   point final. `!` pour un breaking change.
+4. **Merge = squash uniquement.** Titre du squash = titre de la PR.
+   Conditions : CI verte + `<approbation requise : oui / non>`.
+5. **Jamais de secret dans le code.** Tu peux **lire** `.env*` pour comprendre
+   le branchement, jamais en **ressortir** la valeur : pas de clé en dur, pas de
+   valeur recopiée dans un message, un commit, un log ou un test. Tout secret
+   passe par une variable d'environnement, et son **nom** seul va dans
+   `.env.example`. Un secret committé est fuité : on le révoque, le retirer ne
+   suffit pas. Détail dans [`AGENTS.md`](AGENTS.md) §2.
+6. **`<contrainte propre à CE projet>`** — ce qui ne vaut que pour lui.
+   Les règles vraies pour tous les projets sont dans la section suivante.
+   Supprime cette ligne si tu n'as rien de spécifique.
+
+## 📐 Règles produit — non négociables
+
+Déjà arbitrées, valables pour tout projet. **Rien à remplir ici.** Le détail de
+chacune est dans `.claude/rules/produit.md`.
+
+| | Règle |
+|---|---|
+| 1 | **Français.** Interface, messages d'erreur, emails, contenu. Rien d'anglais visible par l'utilisateur. |
+| 2 | **Responsive, mobile-first.** De 320 px au desktop. Aucune fonctionnalité réservée au grand écran. |
+| 3 | **Accessibilité.** Contraste AA, navigation clavier complète, label sur chaque champ, focus visible. |
+| 4 | **RGPD.** Minimisation, consentement explicite, effacement possible. Aucune donnée personnelle dans les logs. |
+| 5 | **Hébergement UE.** Base, stockage, logs et sauvegardes en région européenne. |
+| 6 | **Aucune donnée client réelle en dev.** Les jeux de test sont générés, jamais importés de production. |
+| 7 | **Isolation multi-tenant.** Cloisonnement au niveau base dès la V0, dès que le produit sert plusieurs clients. |
+| 8 | **Tests sur la logique métier.** Toute fonction qui calcule ou décide arrive avec ses tests. |
+
+Une règle qui ne s'applique vraiment pas à ce projet — l'isolation
+multi-tenant sur un outil mono-utilisateur, par exemple — se **supprime
+explicitement**, avec la raison. On ne la laisse pas traîner en la sachant
+fausse.
+
+## ⚖️ Principes de ce projet
+
+Ce qui a été tranché **pour celui-ci**, au moment du PRD et de l'architecture,
+et qu'on ne rediscute plus à chaque tâche. Rempli par `/start` (étape 4b) depuis
+la section `Project Principles` d'`ARCHI.md` — trois à sept lignes, pas plus.
+
+| | Principe |
+|---|---|
+| 1 | `<ex. : toute écriture en base passe par une fonction de service, jamais depuis un composant>` |
+| 2 | `<ex. : aucune dépendance nouvelle sans qu'une alternative zéro-dépendance ait été examinée>` |
+
+Un principe se formule de façon **vérifiable** : on doit pouvoir dire d'un bout
+de code s'il le respecte. « Le code doit être propre » n'en est pas un.
+
+### Le contrôle constitutionnel
+
+Les trois sections ci-dessus — garde-fous, règles produit, principes du projet —
+forment la **constitution du projet**. Elle n'est pas décorative : elle est
+**relue comme contrainte** juste avant d'écrire un livrable — PRD, architecture,
+tâches — et avant d'écrire du code, à l'étape *plan* d'`apex`.
+
+Quatre verdicts : ✅ conforme · ⚠️ conforme sous condition, et la condition
+devient une ligne du livrable · ⛔ non conforme, **on n'écrit pas**, le conflit
+remonte à l'utilisateur · ➖ sans objet à cette étape.
+
+Amender la constitution est permis, la contourner ne l'est pas : une règle mal
+calibrée se modifie **ici**, avec la raison. Méthode complète :
+`.claude/rules/constitution.md`.
+
+### Workflow standard d'une tâche
+
+```
+Ticket → copier le nom de branche → git switch -c <user>/<id>-<slug>
+   → code → commit sémantique → git push -u origin <branche>
+   → PR vers `main` (titre sémantique) → CI verte → approbation
+   → merge squash → ticket Done
+```
+
+Statuts du ticket, si ton tracker est branché sur le repo : **In Progress**
+(branche créée) → **In Review** (PR ouverte) → **Done** (merge). Ça bouge tout
+seul, on ne déplace rien à la main. Cas limites : une PR en *draft* reste In
+Progress ; une PR fermée sans merge reste In Review, à corriger à la main.
+
+### Exceptions — pas de PR nécessaire
+
+Lecture, exploration, question, ou modif purement locale non poussée. Dès qu'il
+y a un commit destiné à `main`, ça passe par une PR.
+
+---
+
+## Autonomie — ce qu'elle implique
+
+Ce projet tourne **sans confirmation** : les fichiers se modifient et les
+commandes se lancent directement. En échange, trois obligations, détaillées
+dans [`AGENTS.md`](AGENTS.md) :
+
+1. **Se relire.** Une tâche est finie quand typecheck, lint, tests et build
+   sont verts — pas quand le code est écrit. Puis relire son diff en cherchant
+   ce qui casse ailleurs.
+2. **Regarder avant de supprimer.** Ouvrir le contenu, annoncer ce qui
+   disparaît, et dans le doute ne pas supprimer. Réécrire un fichier entier
+   pour changer trois lignes est une suppression déguisée.
+3. **Ne jamais toucher à `main`.** Les branches et les PR sont le travail
+   d'`apex` (`-b`, `-pr`), pas un geste manuel. Rien n'est poussé sans demande
+   explicite dans le message courant.
+
+Les suppressions destructrices et la réécriture d'historique git sont refusées
+en dur par `.claude/settings.json`. Un refus n'est pas un obstacle à
+contourner : c'est le signal qu'on allait faire quelque chose d'irréversible.
+
+## Ce que Claude ne fait jamais ici
+
+- ❌ `git push --force` sur une branche partagée
+- ❌ Commit d'un fichier `.env`, d'une clé ou d'un dump de données
+- ❌ Modifier `<chemins sensibles : migrations appliquées, config prod…>` sans le dire
+- ❌ Inventer un ID (ticket, utilisateur, compte). Un ID inventé passe la
+  relecture sans alerter, puis échoue plus loin — ou réussit sur la mauvaise
+  cible. En cas de doute : laisser vide et demander.
