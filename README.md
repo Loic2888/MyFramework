@@ -1,5 +1,10 @@
 # MyFramework
 
+Ce document est **la référence technique du kit** : ce qu'il installe, comment
+ses pièces s'articulent, et pourquoi. Pour plus d'informations en mots
+simples, sans connaissance technique, voir [`DOCS.md`](DOCS.md) ; pour lancer
+un projet pas à pas, voir [`tuto.md`](tuto.md).
+
 Kit Claude Code installable dans n'importe quel repo de code. Il n'est pas
 fait pour être utilisé sur place : on l'**installe dans un projet cible**, et
 c'est là qu'il travaille.
@@ -213,6 +218,7 @@ bloqué, et pour les limites — elles sont dites franchement.
 MyFramework/
 ├── install.sh              installe le kit dans un repo cible
 ├── tuto.md                 lancer un projet de zéro, pas à pas
+├── DOCS.md                 toutes les fonctionnalités, en mots simples
 ├── CHANGELOG.md            versionné, parce que distribué
 ├── CLAUDE.md               travailler SUR le framework
 └── core/                   toujours installé

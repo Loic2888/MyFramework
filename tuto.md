@@ -1,5 +1,11 @@
 # Tuto — lancer un projet
 
+Ce tuto te guide, **étape par étape, de zéro à un premier produit qui
+tourne** : les commandes exactes à taper, et ce que tu dois faire entre
+chacune. Pour comprendre à quoi sert chaque fonctionnalité, voir
+[`DOCS.md`](DOCS.md) ; pour le détail technique, voir
+[`README.md`](README.md).
+
 Le kit est ici. Remplace ce chemin partout si tu l'as ailleurs :
 
 ```
