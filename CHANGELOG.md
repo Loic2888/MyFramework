@@ -6,6 +6,101 @@ entrée dit donc **quoi faire pour mettre à jour un projet déjà installé**.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/),
 versionnage [SemVer](https://semver.org/lang/fr/).
 
+## [0.7.0] — 2026-12-12
+
+Deux manques. Le premier : rien dans le kit ne disait à Claude d'écrire **le
+plus simple qui marche**, ni de prouver un bug par un test avant de le corriger
+— les deux erreurs les plus fréquentes du code généré. Le second : un projet
+installé restait figé sur sa version, parce que `CLAUDE.md` mélangeait les
+règles du kit et les informations du projet, et qu'on ne pouvait donc jamais
+le remplacer. Les quatre réflexes viennent des observations d'Andrej Karpathy
+sur les erreurs typiques des LLM qui codent, dans la mise en forme qu'en a
+faite le dépôt `multica-ai/andrej-karpathy-skills` — adaptés, pas copiés.
+
+### Ajouté
+
+- **`core/PROJECT.md.template`** — tout ce qui est propre au projet sort de
+  `CLAUDE.md` : références, stack, structure, tableau `Commandes`, approbation
+  avant merge, garde-fou propre (l'ancien n°6), `⚖️ Principes de ce projet`,
+  chemins sensibles, et une nouvelle section **`Dérogations`** pour lever une
+  règle produit avec sa raison. Le kit ne réécrit jamais ce fichier.
+- **`./install.sh <cible> --update`** — met à jour les fichiers du kit
+  (`CLAUDE.md`, `rules/`, `commands/`, hook, skills, modules installés). Un
+  manifeste, `.claude/myframework.manifest`, garde l'empreinte de chaque
+  fichier tel que le kit l'a posé : `--update` ne remplace que ceux qui n'ont
+  **pas été modifiés depuis**. Un fichier retouché est conservé et signalé ; un
+  fichier que le kit ne fournit plus est signalé, jamais supprimé. `PROJECT.md`,
+  `AGENTS.md`, `MEMORY.md` et `settings.json` ne sont jamais touchés, même avec
+  `--update --force`.
+- **Section `✍️ Écrire du code — quatre réflexes`** dans `CLAUDE.md` :
+  réfléchir avant de coder (hypothèses dites, lectures multiples montrées) ·
+  le plus simple qui marche (pas d'abstraction pour un seul usage, pas d'option
+  non demandée, pas d'erreur gérée pour un cas impossible) · changements
+  chirurgicaux (supprimer les orphelins **de son propre** changement, signaler
+  le code mort préexistant sans y toucher) · objectif vérifiable (un bug = un
+  test qui échoue, puis la correction).
+- **`apex`, test de régression d'abord** — pour un bug, et si le projet a des
+  tests, le premier changement du plan est un test qui reproduit le bug
+  (étape 02 §3b), indépendamment de `-t`. L'étape 03 l'écrit, le lance, exige
+  qu'il **échoue pour la raison du bug**, et seulement ensuite corrige. Un test
+  qui passe avant la correction arrête l'exécution : il ne prouve rien.
+
+### Modifié
+
+- **`CLAUDE.md` appartient désormais au kit.** Plus aucun placeholder : il
+  importe `PROJECT.md` et `MEMORY.md` (lignes `@PROJECT.md`, `@MEMORY.md`),
+  donc ils sont chargés à chaque session comme lui. Conséquence : `MEMORY.md`
+  coûte du contexte à chaque session — sa règle de tri compte plus que jamais.
+- **`apex`, étape 02 — les ambiguïtés en `auto`.** Avant, `-a` prenait l'option
+  recommandée en silence. Maintenant, chaque choix fait à la place de
+  l'utilisateur s'écrit dans une section `### Assumptions` du plan, et une
+  ambiguïté qui change ce que l'utilisateur verra (comportement, UI, données,
+  API publique) **arrête et demande**, même en `auto`.
+- **Contrôle constitutionnel** — la constitution = garde-fous et règles produit
+  de `CLAUDE.md` + principes, garde-fou propre et dérogations de `PROJECT.md`.
+  On n'amende plus `CLAUDE.md` : on déroge dans `PROJECT.md`. Repris dans
+  `rules/constitution.md`, `rules/produit.md`, `rules/routing.md`, `apex`
+  (étape 02), `saas-create-prd`, `saas-create-architecture`,
+  `saas-create-tasks`, `apex-converge`, `/start` (l'étape 4b remplit
+  `PROJECT.md`) et `/myteam` (la règle d'orchestration s'ancre dans
+  `PROJECT.md`).
+- **`detect-commands.py`** pré-remplit le tableau `Commandes` de `PROJECT.md`.
+- **Les skills s'installent fichier par fichier** (et plus en bloc) : un
+  fichier ajouté à une skill dans une version suivante arrive sans `--force`.
+
+### Mise à jour d'un projet déjà installé
+
+C'est la dernière mise à jour qui se fait à la main : elle pose le manifeste
+qui rend les suivantes automatiques.
+
+1. **Sors ton `CLAUDE.md` du chemin**, puis lance la mise à jour :
+
+   ```bash
+   mv CLAUDE.md CLAUDE.md.old
+   ./install.sh /chemin/vers/le/projet --update --force
+   ```
+
+   Sans manifeste, le kit ne peut pas savoir si ses fichiers ont été modifiés
+   chez toi : `--force` est nécessaire pour prendre les versions 0.7.0 de
+   `rules/`, `commands/` et `apex`. **Relis ton diff après** — `--force`
+   écrase aussi tes adaptations locales de ces fichiers (typiquement
+   `rules/tickets.md` et le bloc `CONFIG` du hook : remets-les). Il ne touche
+   en revanche **ni `AGENTS.md`, ni `MEMORY.md`, ni `settings.json`**.
+   Lancé sans le `mv`, l'installeur détecte l'ancien format, ne crée pas
+   `PROJECT.md` et réaffiche ces instructions.
+2. **Reporte dans `PROJECT.md`** ce que `CLAUDE.md.old` contenait de propre au
+   projet : références, stack, structure, tableau `Commandes`, approbation
+   avant merge, garde-fou n°6, `⚖️ Principes de ce projet`, chemins sensibles,
+   et la section « 🥇 Règle d'or — orchestration par le Lead » si `/myteam` en
+   a ajouté une. Une règle produit que tu avais supprimée devient une ligne de
+   `Dérogations`, avec sa raison. Claude le fait très bien :
+   *« Reporte dans PROJECT.md tout ce que CLAUDE.md.old a de propre au
+   projet. »* Puis supprime `CLAUDE.md.old`.
+3. **Relance la session Claude Code.**
+
+Ensuite, pour toute version future : `./install.sh <cible> --update`, sans
+`--force`.
+
 ## [0.6.0] — 2026-09-17
 
 Le kit savait lancer un produit et écrire du code en sécurité. Il ne savait pas

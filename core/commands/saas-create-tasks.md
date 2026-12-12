@@ -79,7 +79,8 @@ Package.json: !`cat package.json 2>/dev/null | head -20 || echo "No package.json
 ## Phase 3b: Constitutional Check
 
 10. **Read the project constitution** — `🥇 Garde-fous`, `📐 Règles produit`,
-    `⚖️ Principes de ce projet` in `CLAUDE.md` — and check that each obligation
+    in `CLAUDE.md`, `⚖️ Principes de ce projet` and `Dérogations` in
+    `PROJECT.md` — and check that each obligation
     is **carried by a task**. Method: `.claude/rules/constitution.md`.
 
     This is the stage where a rule quietly disappears. "Tests on business

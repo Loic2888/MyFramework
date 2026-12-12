@@ -10,8 +10,8 @@ type: rule
 > l'interpréter au moment d'écrire le code.
 
 Elles sont déjà arbitrées : on ne les rediscute pas projet par projet. On les
-applique, ou on les supprime explicitement du `CLAUDE.md` du projet avec la
-raison.
+applique, ou on les lève explicitement dans la section `Dérogations` du
+`PROJECT.md` du projet, avec la raison.
 
 ---
 
@@ -120,7 +120,7 @@ S'applique dès que le produit sert plusieurs clients ou organisations.
 - **À tester explicitement** : un test qui vérifie que le client A ne voit pas
   les données du client B.
 
-Sur un outil mono-utilisateur, cette règle se supprime du `CLAUDE.md` du projet.
+Sur un outil mono-utilisateur, cette règle se lève dans `Dérogations` du `PROJECT.md` du projet.
 
 ---
 

@@ -83,7 +83,14 @@ Mental simulation:
 ### 3. Clarify Ambiguities
 
 **If `{auto_mode}` = true:**
-→ Use recommended option for any ambiguity, proceed automatically
+→ Take the recommended option, **and write it down**: every choice made in the
+user's place goes in the plan's `### Assumptions` section (step 4), one line
+each — what was ambiguous, what you picked, why. An assumption nobody can see
+is a silent decision.
+→ **Except** when the readings would give the user a *visibly different
+result* (behaviour, UI, data written, public API) and the task description
+does not settle it: then **stop and ask**, even in auto mode. `auto` skips
+confirmations, not decisions that belong to the user.
 
 **If `{auto_mode}` = false AND multiple valid approaches exist:**
 
@@ -101,6 +108,28 @@ questions:
     multiSelect: false
 ```
 
+### 3b. Bug Fix → Regression Test First (MANDATORY for a bug)
+
+If the task fixes a bug **and** the project has a test framework (step-01
+found one), the **first** file change of the plan is a test that reproduces
+the bug:
+
+```markdown
+#### `<path/to/the.test.ts>` — regression test (written BEFORE the fix)
+- Reproduce: [input / state that triggers the bug]
+- Expect: [the correct behaviour]
+- Must FAIL on the current code, for the reason of the bug
+```
+
+This is independent of `-t`: `-t` adds tests for new behaviour, this one
+proves the bug existed and stays dead. A fix without it is a claim; with it,
+it is a fact the CI will keep checking.
+
+No test framework, or a bug a test cannot reasonably reach (pure styling,
+configuration, a third-party outage): write one line under `### Assumptions`
+saying so and how the fix will be verified instead. Do not set up a test
+framework just for this.
+
 ### 4. Create Detailed Plan
 
 **Structure by FILE, not by feature:**
@@ -110,6 +139,9 @@ questions:
 
 ### Overview
 [1-2 sentences: High-level strategy and approach]
+
+### Assumptions
+- [What was ambiguous → what was chosen → why] (or "None")
 
 ### Prerequisites
 - [ ] Prerequisite 1 (if any)
@@ -174,9 +206,10 @@ Run this BEFORE the plan is final, never after the code is written. A rule
 checked after implementation is not a constraint, it is a regret.
 </critical>
 
-Read the project constitution — the `🥇 Garde-fous`, `📐 Règles produit`
-and `⚖️ Principes de ce projet` sections of the project's `CLAUDE.md` — and
-confront **this plan** with it. Method and verdicts: `.claude/rules/constitution.md`.
+Read the project constitution — the `🥇 Garde-fous` and `📐 Règles produit`
+sections of the project's `CLAUDE.md`, and the `⚖️ Principes de ce projet`,
+`Garde-fou propre au projet` and `Dérogations` sections of its `PROJECT.md`
+— and confront **this plan** with it. Method and verdicts: `.claude/rules/constitution.md`.
 
 Only judge what the plan actually touches. Most rules will be ➖ on most tasks,
 and that is the normal outcome — this check costs ten lines, not a conversation.
@@ -193,11 +226,12 @@ and that is the normal outcome — this check costs ten lines, not a conversatio
 - **⚠️** → the condition becomes a **file change in this plan**, not a note.
   A condition that does not turn into a planned change will not happen.
 - **⛔** → **stop**. Do not proceed to step-03. Raise the conflict with the
-  user: change the plan, amend the constitution in `CLAUDE.md` with the reason,
-  or record an explicit exception. Never route around it silently, and never in
+  user: change the plan, amend the constitution in `PROJECT.md` with the reason
+  (a principle, or a `Dérogations` entry for a product rule), or record an
+  explicit exception. Never route around it silently, and never in
   `{auto_mode}` — `auto` skips confirmations, not guardrails.
 
-If the project has no `CLAUDE.md`, or none of those sections, say so in one line
+If the project has none of those sections, say so in one line
 and move on. An absent constitution is not a violation.
 
 ### 5. Create Task List (MANDATORY)
@@ -277,7 +311,9 @@ These are the ONLY things worth asking about.
 ### 8. Ask Smart Questions (if not auto_mode)
 
 **If `{auto_mode}` = true:**
-→ Skip questions, use your best judgment, proceed directly
+→ Skip questions, use your best judgment, proceed — with every judgment call
+recorded under `### Assumptions`, and the one exception of step 3 (a choice
+that changes what the user will see is theirs, not yours)
 
 **If `{auto_mode}` = false AND you have uncertainties:**
 

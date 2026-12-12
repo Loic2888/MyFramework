@@ -1,0 +1,84 @@
+# PROJECT.md — <NOM DU PROJET>
+
+Ce qu'est **ce** projet. Importé par `CLAUDE.md` à chaque session : ce qui est
+écrit ici est toujours chargé, et **prime sur `CLAUDE.md`** pour tout ce qui est
+propre au projet.
+
+> Ce fichier t'appartient : le kit ne le réécrit jamais, même avec `--update`.
+> Garde-le court — il est relu à chaque session. Le long va dans `docs/` ou
+> `.claude/rules/`, avec un lien ici.
+
+## Références
+
+- **PRD** (le quoi) : `<docs/prd.md>` · **Architecture** (le comment) : `<docs/architecture.md>`
+- **Suivi des tâches (source de vérité)** : `<lien vers ton tracker : Linear / ClickUp / GitHub Issues>`
+- **Tâches et convergence** : `<specs/README.md>` — l'index des tâches, et
+  `/apex-converge` pour confronter le code à leurs critères
+
+## Stack
+
+`<framework + langage>` · `<UI>` · `<base de données>` · `<hébergement>` · région `<xx>`
+
+## Structure
+
+```
+<arborescence de premier niveau, 5 à 10 lignes max>
+```
+
+## Commandes
+
+| Quoi | Commande |
+|---|---|
+| Dev | `<npm run dev>` |
+| Typecheck | `<npm run typecheck>` |
+| Lint | `<npm run lint>` |
+| Tests | `<npm run test>` |
+| Build | `<npm run build>` |
+
+> Claude lance ces commandes pour se valider. Si les noms ne sont pas exacts,
+> il valide dans le vide — vérifie-les contre ton `package.json`.
+
+---
+
+## Conventions git du projet
+
+- **Approbation avant merge** : `<oui / non>` (garde-fou n°4 de `CLAUDE.md`)
+
+## Garde-fou propre au projet
+
+`<la contrainte non négociable qui ne vaut que pour ce projet>` — même force
+que les garde-fous de `CLAUDE.md`. Supprime cette section si tu n'as rien de
+spécifique.
+
+## ⚖️ Principes de ce projet
+
+Ce qui a été tranché **pour celui-ci**, au moment du PRD et de l'architecture,
+et qu'on ne rediscute plus à chaque tâche. Rempli par `/start` (étape 4b) depuis
+la section `Project Principles` d'`ARCHI.md` — trois à sept lignes, pas plus.
+
+| | Principe |
+|---|---|
+| 1 | `<ex. : toute écriture en base passe par une fonction de service, jamais depuis un composant>` |
+| 2 | `<ex. : aucune dépendance nouvelle sans qu'une alternative zéro-dépendance ait été examinée>` |
+
+Un principe se formule de façon **vérifiable** : on doit pouvoir dire d'un bout
+de code s'il le respecte. « Le code doit être propre » n'en est pas un.
+
+## Dérogations
+
+Les règles produit de `CLAUDE.md` qui ne s'appliquent **pas** à ce projet,
+chacune avec sa raison. Une règle levée ici est levée ; une règle qu'on
+contourne sans l'écrire ici est violée.
+
+| Règle levée | Pourquoi |
+|---|---|
+| _(aucune)_ | |
+
+<!-- Exemple :
+| 7 — Isolation multi-tenant | Outil interne mono-utilisateur, une seule organisation, pas de données de tiers. |
+-->
+
+## Chemins sensibles
+
+Ce qu'on ne modifie pas sans le dire :
+`<migrations appliquées, config de production…>`

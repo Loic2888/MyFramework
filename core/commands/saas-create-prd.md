@@ -76,7 +76,8 @@ from what baseline, to what target, by when*.
 ## Phase 3: Constitutional Check
 
 3. **Read the project constitution** — the `🥇 Garde-fous`, `📐 Règles produit`
-and `⚖️ Principes de ce projet` sections of `CLAUDE.md` — and check the scope
+sections of `CLAUDE.md`, and the `⚖️ Principes de ce projet`, garde-fou and
+`Dérogations` sections of `PROJECT.md` — and check the scope
 you are about to write against it. Method and verdicts:
 `.claude/rules/constitution.md`.
 

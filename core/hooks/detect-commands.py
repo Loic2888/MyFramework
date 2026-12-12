@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Détecte les commandes du projet cible pour pré-remplir le tableau de CLAUDE.md.
+"""Détecte les commandes du projet cible pour pré-remplir le tableau de PROJECT.md.
 
 Lit package.json / Makefile / pyproject.toml / Cargo.toml et rend un tableau
 markdown. Ce qu'il ne trouve pas reste en `<placeholder>` — un faux nom de
 commande est pire qu'un trou, parce que Claude croirait valider.
 
     python3 detect-commands.py [dossier]                  -> tableau sur stdout
-    python3 detect-commands.py [dossier] --patch <CLAUDE.md>  -> remplace la
+    python3 detect-commands.py [dossier] --patch <PROJECT.md> -> remplace la
         section "## Commandes" du fichier. Sort 1 si rien n'a changé.
 """
 import json

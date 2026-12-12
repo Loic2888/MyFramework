@@ -41,11 +41,11 @@ Sinon `/status` → la ligne `cwd` doit pointer sur ton projet.
 
 ## 3. Nommer le projet
 
-Remplace `<NOM DU PROJET>` en première ligne de **`CLAUDE.md`**, **`AGENTS.md`**
+Remplace `<NOM DU PROJET>` en première ligne de **`PROJECT.md`**, **`AGENTS.md`**
 et **`MEMORY.md`**. Demande-le à Claude, c'est plus rapide :
 
 ```
-Mets "Relance" comme nom de projet dans CLAUDE.md, AGENTS.md et MEMORY.md.
+Mets "Relance" comme nom de projet dans PROJECT.md, AGENTS.md et MEMORY.md.
 ```
 
 Le reste (`Stack`, `Structure`) sera rempli par `/start`. Le tableau
@@ -97,7 +97,7 @@ Foundational → US1 → US2 → US3 → Polish. Finir le groupe US1 te donne qu
 chose d'utilisable ; c'est là que tu peux t'arrêter si le temps manque.
 
 À la fin, `/start` remplit aussi `Stack`, `Structure` et
-`⚖️ Principes de ce projet` dans `CLAUDE.md`. **Relis-les.**
+`⚖️ Principes de ce projet` dans `PROJECT.md`. **Relis-les.**
 
 ## 5. Première tâche
 

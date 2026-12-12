@@ -1,46 +1,56 @@
-# CLAUDE.md — <NOM DU PROJET>
+# CLAUDE.md
 
 Ce fichier est lu **automatiquement** par Claude Code à chaque démarrage de session
 dans ce dossier. Rien à lancer : ce qui est écrit ici s'applique tout seul.
 
-> Garde-le court. Ce qui est long part dans `.claude/rules/` et se lit à la demande.
+> **Ce fichier appartient au kit MyFramework : ne l'édite pas.** Il est remplacé
+> à chaque `install.sh --update`. Tout ce qui est propre au projet — stack,
+> commandes, principes, dérogations — va dans `PROJECT.md`, chargé juste en
+> dessous. Une modification faite ici est conservée par la mise à jour, mais
+> elle te privera des suivantes.
 
-## Références
+## Le projet et sa mémoire
 
-- **PRD** (le quoi) : `<docs/prd.md>` · **Architecture** (le comment) : `<docs/architecture.md>`
-- **Suivi des tâches (source de vérité)** : `<lien vers ton tracker : Linear / ClickUp / GitHub Issues>`
-- **Tâches et convergence** : `<specs/README.md>` — l'index des tâches, et
-  `/apex-converge` pour confronter le code à leurs critères
-- **Règles détaillées** : `.claude/rules/git-pr.md` · `.claude/rules/tickets.md`
-  · `.claude/rules/constitution.md`
-- **Comment on modifie ce projet** : [`AGENTS.md`](AGENTS.md) — autonomie,
-  relecture, suppressions, secrets. **À lire avant d'écrire du code.**
-- **Ce qui a été décidé et ce qui a fait mal** : [`MEMORY.md`](MEMORY.md)
+Chargés automatiquement avec ce fichier — les lignes `@` les importent :
 
-## Stack
+- **`PROJECT.md`** — ce qu'est ce projet : références, stack, structure,
+  commandes, principes, dérogations. **Il prime sur ce fichier** pour tout ce
+  qui est propre au projet.
+- **`MEMORY.md`** — ce qui a été décidé et ce qui a déjà fait mal. Garde-le
+  court : il est relu à chaque session.
 
-`<framework + langage>` · `<UI>` · `<base de données>` · `<hébergement>` · région `<xx>`
+@PROJECT.md
+@MEMORY.md
 
-## Structure
+Et, à lire avant d'écrire du code : [`AGENTS.md`](AGENTS.md) — autonomie,
+relecture, suppressions, secrets.
 
-```
-<arborescence de premier niveau, 5 à 10 lignes max>
-```
+## ✍️ Écrire du code — quatre réflexes
 
-## Commandes
+Inspirés des observations d'Andrej Karpathy sur les erreurs typiques des LLM
+qui codent. Ils valent pour toute modification, avec ou sans `apex`. Sur une
+modification triviale, du jugement plutôt que du rituel.
 
-| Quoi | Commande |
-|---|---|
-| Dev | `<npm run dev>` |
-| Typecheck | `<npm run typecheck>` |
-| Lint | `<npm run lint>` |
-| Tests | `<npm run test>` |
-| Build | `<npm run build>` |
-
-> Claude lance ces commandes pour se valider. Si les noms ne sont pas exacts,
-> il valide dans le vide — vérifie-les contre ton `package.json`.
-
----
+1. **Réfléchir avant de coder.** Dis tes hypothèses. Si la demande a deux
+   lectures qui donnent un résultat différent, montre-les au lieu d'en choisir
+   une en silence. Si plus simple existe, dis-le. Si c'est flou, arrête-toi et
+   nomme ce qui est flou.
+2. **Le plus simple qui marche.** Rien au-delà de la demande. Pas
+   d'abstraction pour un seul usage, pas d'option ou de « configurabilité » que
+   personne n'a demandée, pas de gestion d'erreur pour un cas impossible. Si
+   200 lignes peuvent en faire 50, réécris. Le test : un dev senior
+   trouverait-il ça surconstruit ?
+3. **Des changements chirurgicaux.** Chaque ligne modifiée se rattache à la
+   demande. N'« améliore » pas le code voisin, ses commentaires ou son
+   formatage ; écris comme le code autour. Supprime les imports, variables et
+   fonctions que **ton** changement a rendus inutiles — mais le code mort qui
+   existait avant, tu le **signales**, tu ne le supprimes pas.
+4. **Un objectif vérifiable.** Avant de coder, dis comment on saura que c'est
+   fini : « ajoute une validation » devient « des tests sur les entrées
+   invalides, puis les faire passer ». **Un bug se corrige en deux temps** :
+   d'abord un test qui le reproduit et **échoue**, puis la correction qui le
+   fait passer — dès que le projet a des tests. Une tâche en plusieurs étapes
+   s'annonce comme `1. <étape> → vérif : <contrôle>`.
 
 ## 🧭 Routage
 
@@ -85,7 +95,7 @@ Détail — signaux, choix des flags, cas limites : `.claude/rules/routing.md`.
 
 ## 🥇 Garde-fous — à respecter par toute session Claude
 
-Ces six règles sont volontairement **dans ce fichier** et pas dans `rules/` :
+Ces règles sont volontairement **dans ce fichier** et pas dans `rules/` :
 elles sont chargées à chaque session, sans exception. Les points 1 et 3 sont
 en plus **bloqués en dur** par `.claude/hooks/git-guardrail.py`.
 
@@ -99,16 +109,15 @@ en plus **bloqués en dur** par `.claude/hooks/git-guardrail.py`.
    `test` `chore` `build` `ci` `revert`. Sujet à l'impératif, minuscule, sans
    point final. `!` pour un breaking change.
 4. **Merge = squash uniquement.** Titre du squash = titre de la PR.
-   Conditions : CI verte + `<approbation requise : oui / non>`.
+   Conditions : CI verte + l'approbation fixée dans `PROJECT.md`.
 5. **Jamais de secret dans le code.** Tu peux **lire** `.env*` pour comprendre
    le branchement, jamais en **ressortir** la valeur : pas de clé en dur, pas de
    valeur recopiée dans un message, un commit, un log ou un test. Tout secret
    passe par une variable d'environnement, et son **nom** seul va dans
    `.env.example`. Un secret committé est fuité : on le révoque, le retirer ne
    suffit pas. Détail dans [`AGENTS.md`](AGENTS.md) §2.
-6. **`<contrainte propre à CE projet>`** — ce qui ne vaut que pour lui.
-   Les règles vraies pour tous les projets sont dans la section suivante.
-   Supprime cette ligne si tu n'as rien de spécifique.
+6. **La contrainte propre à ce projet**, s'il en a une, est dans
+   `PROJECT.md` — elle a la même force que les cinq ci-dessus.
 
 ## 📐 Règles produit — non négociables
 
@@ -127,28 +136,16 @@ chacune est dans `.claude/rules/produit.md`.
 | 8 | **Tests sur la logique métier.** Toute fonction qui calcule ou décide arrive avec ses tests. |
 
 Une règle qui ne s'applique vraiment pas à ce projet — l'isolation
-multi-tenant sur un outil mono-utilisateur, par exemple — se **supprime
-explicitement**, avec la raison. On ne la laisse pas traîner en la sachant
-fausse.
+multi-tenant sur un outil mono-utilisateur, par exemple — se **lève
+explicitement** dans la section `Dérogations` de `PROJECT.md`, avec la
+raison. On ne la contourne pas en silence, et on ne la supprime pas d'ici :
+ce fichier appartient au kit et sera remplacé à la prochaine mise à jour.
 
-## ⚖️ Principes de ce projet
+## ⚖️ Le contrôle constitutionnel
 
-Ce qui a été tranché **pour celui-ci**, au moment du PRD et de l'architecture,
-et qu'on ne rediscute plus à chaque tâche. Rempli par `/start` (étape 4b) depuis
-la section `Project Principles` d'`ARCHI.md` — trois à sept lignes, pas plus.
-
-| | Principe |
-|---|---|
-| 1 | `<ex. : toute écriture en base passe par une fonction de service, jamais depuis un composant>` |
-| 2 | `<ex. : aucune dépendance nouvelle sans qu'une alternative zéro-dépendance ait été examinée>` |
-
-Un principe se formule de façon **vérifiable** : on doit pouvoir dire d'un bout
-de code s'il le respecte. « Le code doit être propre » n'en est pas un.
-
-### Le contrôle constitutionnel
-
-Les trois sections ci-dessus — garde-fous, règles produit, principes du projet —
-forment la **constitution du projet**. Elle n'est pas décorative : elle est
+Les garde-fous et les règles produit ci-dessus, avec les principes, la
+contrainte propre et les dérogations de `PROJECT.md`, forment la
+**constitution du projet**. Elle n'est pas décorative : elle est
 **relue comme contrainte** juste avant d'écrire un livrable — PRD, architecture,
 tâches — et avant d'écrire du code, à l'étape *plan* d'`apex`.
 
@@ -157,10 +154,10 @@ devient une ligne du livrable · ⛔ non conforme, **on n'écrit pas**, le confl
 remonte à l'utilisateur · ➖ sans objet à cette étape.
 
 Amender la constitution est permis, la contourner ne l'est pas : une règle mal
-calibrée se modifie **ici**, avec la raison. Méthode complète :
+calibrée se modifie **dans `PROJECT.md`**, avec la raison. Méthode complète :
 `.claude/rules/constitution.md`.
 
-### Workflow standard d'une tâche
+## Workflow standard d'une tâche
 
 ```
 Ticket → copier le nom de branche → git switch -c <user>/<id>-<slug>
@@ -174,7 +171,7 @@ Statuts du ticket, si ton tracker est branché sur le repo : **In Progress**
 seul, on ne déplace rien à la main. Cas limites : une PR en *draft* reste In
 Progress ; une PR fermée sans merge reste In Review, à corriger à la main.
 
-### Exceptions — pas de PR nécessaire
+## Exceptions — pas de PR nécessaire
 
 Lecture, exploration, question, ou modif purement locale non poussée. Dès qu'il
 y a un commit destiné à `main`, ça passe par une PR.
@@ -205,7 +202,7 @@ contourner : c'est le signal qu'on allait faire quelque chose d'irréversible.
 
 - ❌ `git push --force` sur une branche partagée
 - ❌ Commit d'un fichier `.env`, d'une clé ou d'un dump de données
-- ❌ Modifier `<chemins sensibles : migrations appliquées, config prod…>` sans le dire
+- ❌ Modifier un des chemins sensibles listés dans `PROJECT.md` sans le dire
 - ❌ Inventer un ID (ticket, utilisateur, compte). Un ID inventé passe la
   relecture sans alerter, puis échoue plus loin — ou réussit sur la mauvaise
   cible. En cas de doute : laisser vide et demander.

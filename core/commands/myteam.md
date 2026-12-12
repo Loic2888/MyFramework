@@ -8,7 +8,7 @@ Générer, pour un projet cible, une **équipe d'agents Claude Code** selon l'ar
 - **1 agent orchestrateur** (`<prefix>-lead`, modèle `opus`) — analyse le codebase, garantit le PRD/scope, planifie, découpe en tâches atomiques, assigne aux spécialistes. **Ne code JAMAIS.**
 - **N agents spécialisés** (`<prefix>-<domaine>`) — chacun propriétaire d'un périmètre de fichiers strict, implémente dans ses boundaries, rapporte au lead.
 - **1 rule d'orchestration** (`.claude/rules/orchestration-lead.md`) — « règle d'or : toute implémentation passe d'abord par le lead ».
-- La mise à jour du `CLAUDE.md` du projet pour ancrer la règle.
+- La mise à jour du `PROJECT.md` du projet pour ancrer la règle.
 
 Le résultat est directement utilisable : les agents apparaissent comme `subagent_type` dans le projet, et un workflow APEX-like (spawn lead → plan → spawn spécialistes) devient possible.
 
@@ -23,7 +23,7 @@ Calibrage optionnel : si le projet cible — ou un projet voisin — contient d�
 1. **Identifier le projet.** Demander (ou déduire du CWD) le chemin racine du projet cible. Confirmer avec l'utilisateur avant d'écrire quoi que ce soit.
 
 2. **Lire les documents de cadrage** s'ils existent (ne rien inventer si absents — les signaler) :
-   - `CLAUDE.md` — stack, structure, patterns, commandes
+   - `PROJECT.md` — stack, structure, patterns, commandes
    - `PRD.md` — features, personas, **Out of Scope**
    - `ARCHI.md` — stack détaillée, ADR, folder structure
    - `DA.md` / design system — tokens, composants signature
@@ -183,11 +183,11 @@ NE touche JAMAIS :
 
 10. **Vérifier la partition** : l'union des `strict_boundaries` de tous les spécialistes doit couvrir les dossiers de code sans chevauchement. Signaler tout fichier orphelin ou disputé.
 
-## Phase 5 : Générer la rule d'orchestration + ancrer dans CLAUDE.md
+## Phase 5 : Générer la rule d'orchestration + ancrer dans PROJECT.md
 
 11. Écrire `.claude/rules/orchestration-lead.md` : principe absolu (toute implémentation passe par `<prefix>-lead`), workflow en 4 étapes (spawn lead → plan → spécialistes dans leurs boundaries → validation), modèles (`opus`), exceptions triviales (typo, wiring, import, lecture), et le tableau des agents disponibles. Ces cinq éléments sont la spécification complète du fichier — ne pas chercher de modèle ailleurs.
 
-12. **Mettre à jour `CLAUDE.md`** du projet : ajouter une section « 🥇 Règle d'or — orchestration par le Lead » qui pointe vers la rule, + la liste des agents. Ne pas dupliquer, juste ancrer.
+12. **Mettre à jour `PROJECT.md`** du projet (pas `CLAUDE.md`, qui appartient au kit et serait remplacé à la prochaine mise à jour) : ajouter une section « 🥇 Règle d'or — orchestration par le Lead » qui pointe vers la rule, + la liste des agents. Ne pas dupliquer, juste ancrer.
 
 ## Phase 6 : Restituer
 
@@ -224,7 +224,7 @@ NE touche JAMAIS :
 - Préfixe + composition (3-8 spécialistes) validés avec l'utilisateur avant écriture.
 - `.claude/agents/<prefix>-lead.md` généré : orchestrateur `opus`, ne code jamais, protocoles QUESTIONS/LEAD_OUTPUT, tableau d'assignation aux spécialistes.
 - Un fichier `.claude/agents/<prefix>-<domaine>.md` par spécialiste, avec `strict_boundaries` exhaustives et sans chevauchement.
-- `.claude/rules/orchestration-lead.md` créé + `CLAUDE.md` ancré sur la règle d'or.
+- `.claude/rules/orchestration-lead.md` créé + `PROJECT.md` ancré sur la règle d'or.
 - La partition des boundaries couvre tout le code sans orphelin ni conflit.
 - Récapitulatif + prochaines étapes fournis.
 </success_criteria>

@@ -31,14 +31,23 @@ par `./install.sh <cible> -m <nom>`.
 
 ## Modifier l'installeur
 
-`install.sh` a deux propriétés à ne jamais casser :
+`install.sh` a trois propriétés à ne jamais casser :
 
 1. **Idempotent** — le relancer sur une cible déjà installée ne change rien et
-   ne dit que « déjà à jour ».
+   ne dit que « déjà à jour » (ou « existe, conservé » pour un fichier du
+   projet déjà rempli).
 2. **Non destructif** — il n'écrase aucun fichier existant sans `--force`, et
    il n'écrase **jamais** `.claude/settings.json`, même avec `--force` : ce
    fichier porte les permissions et la config MCP du projet. Il affiche le
    bloc `hooks` à recopier, et c'est tout.
+3. **Kit et projet séparés** — `CLAUDE.md`, `rules/`, `commands/`, le hook et
+   les skills sont au kit ; `PROJECT.md`, `AGENTS.md`, `MEMORY.md` et
+   `settings.json` sont au projet. `--update` ne remplace un fichier du kit que
+   si son empreinte égale celle du manifeste (`.claude/myframework.manifest`),
+   c'est-à-dire s'il n'a pas été modifié ; il ne touche **jamais** un fichier
+   du projet, même avec `--force`, et ne supprime rien. D'où la règle pour
+   `core/CLAUDE.md.template` : **aucun placeholder** — tout ce qu'un projet
+   doit remplir va dans `PROJECT.md.template`.
 
 Après toute modification :
 
@@ -47,7 +56,12 @@ bash -n install.sh
 rm -rf /tmp/fwtest && mkdir -p /tmp/fwtest
 ./install.sh /tmp/fwtest -m hubspot-app-builder    # doit finir sur "OK — 29 cas"
 ./install.sh /tmp/fwtest                           # doit être 100% "déjà à jour"
+./install.sh /tmp/fwtest --update                  # idem, et PROJECT.md intact
 ```
+
+Pour tester `--update` pour de vrai : copier le kit dans `/tmp`, y modifier un
+fichier de `core/rules/`, modifier un autre fichier côté cible, et relancer —
+le premier doit dire « mis à jour », le second « modifié localement, conservé ».
 
 ## Modifier le garde-fou git
 

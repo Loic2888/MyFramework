@@ -74,10 +74,12 @@ questions — ne les court-circuite pas :
   d'écrire leur livrable (`.claude/rules/constitution.md`). Un verdict ⛔
   arrête l'étape : le conflit remonte à l'utilisateur, il ne s'arbitre pas.
 
-## Étape 4b — Remplir CLAUDE.md, tout de suite
+## Étape 4b — Remplir PROJECT.md, tout de suite
 
 Dès que `ARCHI.md` existe, **tu remplis toi-même** les sections que
 l'utilisateur ne peut pas connaître avant : c'est toi qui viens de les décider.
+Tout se passe dans `PROJECT.md` — `CLAUDE.md` appartient au kit et ne se
+remplit pas.
 
 1. **`## Stack`** — une seule ligne, dérivée d'`ARCHI.md` :
    `` `framework + langage` · `UI` · `base de données` · `hébergement` · région `xx` ``
@@ -89,17 +91,18 @@ l'utilisateur ne peut pas connaître avant : c'est toi qui viens de les décider
    contrôle constitutionnel relira à chaque étape et à chaque plan d'`apex`.
    Un principe invérifiable (« le code doit être propre ») ne se recopie pas :
    il ne contraint rien.
-4. **Le titre** de `CLAUDE.md`, `AGENTS.md` et `MEMORY.md` si le
+4. **Le titre** de `PROJECT.md`, `AGENTS.md` et `MEMORY.md` si le
    `<NOM DU PROJET>` y traîne encore.
-5. **Les chemins sensibles**, en bas de `CLAUDE.md` : remplace le placeholder
+5. **Les chemins sensibles**, en bas de `PROJECT.md` : remplace le placeholder
    par les vrais — dossier de migrations, fichiers de configuration de
    production.
 
 Puis **relis la section « 📐 Règles produit »** de `CLAUDE.md` et signale à
 l'utilisateur toute règle qui ne s'applique manifestement pas au projet qu'on
 vient de spécifier — l'isolation multi-tenant sur un outil mono-utilisateur,
-par exemple. **Tu ne la supprimes pas toi-même** : tu la signales, c'est sa
-décision.
+par exemple. **Tu ne la lèves pas toi-même** : tu la signales, c'est sa
+décision ; s'il la lève, elle va dans `Dérogations` de `PROJECT.md`, avec la
+raison.
 
 <critical>
 Ne touche PAS au tableau `## Commandes`. Il n'y a pas encore de manifeste à
@@ -118,7 +121,7 @@ Pipeline terminé.
   ARCHI.md            <stack retenue> · <n> principes de projet
   specs/01-mvp/       <n> tâches, <n> phases, MVP = Setup + Foundational + US1
   specs/README.md     l'index, les dépendances et la couverture du PRD
-  CLAUDE.md           Stack, Structure et Principes remplis
+  PROJECT.md          Stack, Structure et Principes remplis
 
 Ensuite :
   1. apex sur la 1re tâche de la phase Setup, puis on descend les phases.
@@ -160,8 +163,8 @@ en regardant les tâches.
 - Un point d'arrêt entre chaque, avec ce qui a été produit.
 - `PRD.md`, `ARCHI.md` et `specs/01-mvp/` existent réellement à la fin.
 - Chaque étape a passé son contrôle constitutionnel, sans ⛔ non résolu.
-- `CLAUDE.md` : Stack, Structure et `⚖️ Principes de ce projet` remplis, titres
+- `PROJECT.md` : Stack, Structure et `⚖️ Principes de ce projet` remplis, titres
   corrigés dans les trois fichiers, tableau `Commandes` laissé intact.
-- Toute règle produit manifestement inapplicable a été signalée, pas supprimée.
+- Toute règle produit manifestement inapplicable a été signalée, pas levée d'office.
 - Restitution finale + prochaines étapes, sans avoir commencé à coder.
 </success_criteria>

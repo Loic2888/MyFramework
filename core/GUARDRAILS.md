@@ -13,6 +13,7 @@ Version générique, zéro donnée d'entreprise dedans.
 | Fichier | Va où | Chargé quand |
 |---|---|---|
 | `CLAUDE.md` | **racine** du projet | À chaque démarrage de session, automatiquement |
+| `PROJECT.md`, `MEMORY.md` | **racine** du projet | Avec `CLAUDE.md`, qui les importe (`@PROJECT.md`, `@MEMORY.md`) |
 | `rules/git-pr.md` | `.claude/rules/` | Quand Claude en a besoin (pointé depuis `CLAUDE.md`) |
 | `rules/tickets.md` | `.claude/rules/` | Idem |
 | `rules/constitution.md` | `.claude/rules/` | Idem — ce qu'est la constitution du projet et le contrôle qui la fait appliquer |
@@ -34,7 +35,7 @@ cd MyFramework
 ./install.sh /chemin/vers/le/projet
 ```
 
-Il place `CLAUDE.md` à la racine du projet, `rules/`, `hooks/` et
+Il place `CLAUDE.md` et `PROJECT.md` à la racine du projet, `rules/`, `hooks/` et
 `settings.json` dans `.claude/`, puis lance le `--selftest` du hook.
 
 ⚠️ **Si `.claude/settings.json` existe déjà**, il ne l'écrase pas : il affiche
@@ -49,11 +50,11 @@ un hook nouvellement déclaré demande une validation avant de s'activer.
 Un template à moitié rempli est pire que pas de template : Claude suit des règles
 fausses avec la même conviction que des vraies.
 
-1. **`CLAUDE.md`** — tous les `<…>`. En particulier le tableau **Commandes** :
+1. **`PROJECT.md`** — tous les `<…>`. En particulier le tableau **Commandes** :
    les noms doivent correspondre à ton `package.json`, sinon Claude « valide »
-   dans le vide.
-2. **`CLAUDE.md` garde-fou n°6** — ta règle non négociable propre au projet,
-   ou supprime la ligne.
+   dans le vide. `CLAUDE.md`, lui, n'a rien à remplir : il appartient au kit.
+2. **`PROJECT.md` · Garde-fou propre au projet** — ta règle non négociable
+   propre au projet, ou supprime la section.
 3. **`rules/tickets.md`** — le tracker, le projet, les domaines de labels.
    Supprime les sections qui ne s'appliquent pas.
 4. **`hooks/git-guardrail.py`**, bloc `CONFIG` en haut :
@@ -101,9 +102,10 @@ test couvrent ces distinctions — lance `--selftest` après toute modification.
 - **La vérification des commits est statique.** Un message construit à
   l'exécution (`-m "$(...)"` sans heredoc) n'est pas inspectable, donc passe.
 - **Les fichiers de `rules/` ne sont pas garantis chargés.** Ce qui ne peut pas
-  être raté va dans `CLAUDE.md`. C'est aussi pourquoi la constitution du projet
-  — garde-fous, règles produit, principes — vit dans `CLAUDE.md` et pas dans un
-  fichier à part : `rules/constitution.md` ne porte que la **méthode** du
+  être raté va dans `CLAUDE.md` — ou dans `PROJECT.md`, qu'il importe. C'est
+  aussi pourquoi la constitution du projet — garde-fous, règles produit,
+  principes, dérogations — vit dans ces deux fichiers et pas dans un fichier à
+  part : `rules/constitution.md` ne porte que la **méthode** du
   contrôle, jamais les règles elles-mêmes.
 - **Le contrôle constitutionnel n'est pas un hook.** Contrairement au garde-fou
   git, rien ne l'exécute de force : c'est une consigne, et une consigne peut
