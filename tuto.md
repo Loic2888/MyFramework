@@ -22,7 +22,7 @@ git init -b main
 ~/MyFramework/install.sh .
 ```
 
-Attends `OK — 29 cas` en fin de sortie.
+Attends `OK — 38 cas` en fin de sortie.
 
 > Le dossier est à l'intérieur d'un autre dépôt ? Ajoute-le au `.gitignore` du
 > parent : `echo "mon-app/" >> ../.gitignore`

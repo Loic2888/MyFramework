@@ -51,11 +51,14 @@ TARGET="$(cd "$TARGET" && pwd)"
 
 rel() { realpath -m --relative-to="$TARGET" "$1"; }
 
-# Fichier du PROJET (PROJECT.md, AGENTS.md, MEMORY.md) : posé une fois, jamais
+# Fichier du PROJET (PROJECT.md, AGENTS.md, MEMORY.md, rules/tickets.md,
+# git-guardrail.json, settings.json) : posé une fois, jamais
 # réécrit ensuite. --force l'écrase à l'installation, mais JAMAIS avec --update :
 # « --update --force » force les fichiers du kit, pas ceux du projet.
+PROJECT_RELS=""   # fichiers qui ne sont pas (ou plus) au kit : jamais signalés « obsolètes »
 put() {
   local src="$1" dst="$2"
+  PROJECT_RELS="$PROJECT_RELS$(rel "$dst")"$'\n'
   mkdir -p "$(dirname "$dst")"
   if [ -e "$dst" ] && [ "$UPDATE" -eq 1 ]; then
     if cmp -s "$src" "$dst"; then skip "$(rel "$dst") — déjà à jour"
@@ -101,7 +104,9 @@ put_kit() {
   elif [ "$UPDATE" -eq 1 ] && [ -n "$old" ] && [ "$(sha "$dst")" = "$old" ]; then
     cp "$src" "$dst"; ok "$r — mis à jour"
   else
-    if [ "$UPDATE" -eq 1 ]; then
+    if [ "$UPDATE" -eq 1 ] && [ -z "$old" ]; then
+      skip "$r — sans empreinte (installé avant la 0.7.0) : conservé (--force pour remplacer)"
+    elif [ "$UPDATE" -eq 1 ]; then
       skip "$r — modifié localement, conservé (diff avec $src ; --force pour remplacer)"
     else
       skip "$r — existe, conservé (--update pour mettre à jour, --force pour écraser)"
@@ -131,42 +136,71 @@ if [ "$UPDATE" -eq 1 ]; then
   else
     echo "${c_y}  !${c_0} aucun manifeste : projet installé avant la 0.7.0. Le kit ne peut"
     echo "    pas savoir si ses fichiers ont été modifiés : il les conserve. Pour les"
-    echo "    remplacer : --update --force (PROJECT, AGENTS, MEMORY restent intacts)."
+    echo "    remplacer : --update --force (fichiers du projet intacts)."
   fi
 fi
 echo
 echo "${c_b}Noyau${c_0}"
 
-# Projet avec l'ancien CLAUDE.md (tout-en-un, avant la 0.7.0) : on ne le
-# remplace pas, on dit comment migrer. Le remplacer ferait perdre stack,
-# commandes et principes du projet.
+# Ancien CLAUDE.md (tout-en-un, avant la 0.7.0) : la stack, les commandes et les
+# principes du projet sont dedans. Le nouveau CLAUDE.md n'a pas de section
+# « ## Stack » : c'est ce qui les distingue. On n'y touche JAMAIS, même avec
+# --force — le remplacer détruirait le contenu du projet.
 LEGACY=0
-if [ -e "$TARGET/CLAUDE.md" ] && [ ! -e "$TARGET/PROJECT.md" ] \
-   && grep -q '^## Stack' "$TARGET/CLAUDE.md"; then
+if [ -f "$TARGET/CLAUDE.md" ] && grep -q '^## Stack' "$TARGET/CLAUDE.md"; then
   LEGACY=1
 fi
 
-# Fichiers du kit : remplacés par --update s'ils n'ont pas été modifiés.
-put_kit "$SRC/core/CLAUDE.md.template" "$TARGET/CLAUDE.md"
-# Fichiers du projet : posés une fois, jamais réécrits.
 if [ "$LEGACY" -eq 1 ]; then
-  skip "PROJECT.md — non créé : CLAUDE.md est à l'ancien format, voir la fin"
+  skip "CLAUDE.md — ancien format, conservé même avec --force : voir la fin"
+  skip "PROJECT.md — non créé tant que CLAUDE.md est à l'ancien format"
+  PROJECT_RELS="${PROJECT_RELS}CLAUDE.md"$'\n'
 else
+  # Fichier du kit : remplacé par --update s'il n'a pas été modifié.
+  put_kit "$SRC/core/CLAUDE.md.template" "$TARGET/CLAUDE.md"
+  # Fichiers du projet : posés une fois, jamais réécrits.
   put "$SRC/core/PROJECT.md.template" "$TARGET/PROJECT.md"
 fi
 put "$SRC/core/AGENTS.md.template" "$TARGET/AGENTS.md"
 put "$SRC/core/MEMORY.md.template" "$TARGET/MEMORY.md"
 
-# Pré-remplit le tableau Commandes depuis le manifeste du projet.
+# Pré-remplit les cellules encore vides du tableau Commandes depuis le manifeste
+# du projet (le reste de PROJECT.md n'est pas touché). Pas en --update :
+# PROJECT.md est au projet, et --update n'y touche pas.
 # Sans ça, Claude lance des commandes inventées et "valide" dans le vide.
-if [ -e "$TARGET/PROJECT.md" ] \
+if [ "$UPDATE" -eq 0 ] && [ -e "$TARGET/PROJECT.md" ] \
    && python3 "$SRC/core/hooks/detect-commands.py" "$TARGET" --patch "$TARGET/PROJECT.md" 2>/dev/null; then
-  ok "PROJECT.md — tableau Commandes pré-rempli depuis le projet"
+  ok "PROJECT.md — cellules vides du tableau Commandes remplies depuis le projet"
 fi
 
-for f in "$SRC"/core/rules/*.md;      do put_kit "$f" "$TARGET/.claude/rules/$(basename "$f")"; done
+# rules/tickets.md se remplit avec le tracker et les labels du projet : il est
+# au projet, pas au kit. Les autres rules sont génériques.
+for f in "$SRC"/core/rules/*.md; do
+  if [ "$(basename "$f")" = "tickets.md" ]; then put "$f" "$TARGET/.claude/rules/tickets.md"
+  else put_kit "$f" "$TARGET/.claude/rules/$(basename "$f")"; fi
+done
 for f in "$SRC"/core/commands/*.md;   do put_kit "$f" "$TARGET/.claude/commands/$(basename "$f")"; done
-put_kit "$SRC/core/hooks/git-guardrail.py" "$TARGET/.claude/hooks/git-guardrail.py"
+
+# Le hook est au kit ; sa configuration est au projet (.claude/git-guardrail.json).
+# Avant la 0.7.0, la configuration se trouvait DANS le hook. Un hook dont les
+# valeurs ont été personnalisées n'est jamais remplacé, même avec --force : les
+# perdre désactiverait en silence une protection (une branche de prod, par ex.).
+HOOK="$TARGET/.claude/hooks/git-guardrail.py"
+HOOK_HELD=""
+if [ -f "$HOOK" ] && grep -q '^PROTECTED = ' "$HOOK"; then
+  HOOK_HELD="$(grep -E '^(PROTECTED|PROMOTIONS|ENFORCE_CONVENTIONAL_COMMITS|BRANCH_HINT)[ :=]' "$HOOK" \
+    | grep -vxF -e 'PROTECTED = {"main", "master"}' \
+                -e 'PROMOTIONS: set[tuple[str, str]] = set()' \
+                -e 'ENFORCE_CONVENTIONAL_COMMITS = True' \
+                -e 'BRANCH_HINT = "<user>/<id-ticket>-<slug>"' || true)"
+fi
+if [ -n "$HOOK_HELD" ]; then
+  skip ".claude/hooks/git-guardrail.py — configuration personnalisée dans le hook, conservé : voir la fin"
+  PROJECT_RELS="${PROJECT_RELS}.claude/hooks/git-guardrail.py"$'\n'
+else
+  put_kit "$SRC/core/hooks/git-guardrail.py" "$HOOK"
+fi
+put "$SRC/core/git-guardrail.json.template" "$TARGET/.claude/git-guardrail.json"
 
 for d in "$SRC"/core/skills/*/; do
   put_kit_dir "${d%/}" "$TARGET/.claude/skills/$(basename "$d")"
@@ -212,6 +246,7 @@ if [ -f "$MANIFEST" ]; then
     case "$h" in \#*|"") continue ;; esac
     [ -n "$(awk -v p="$p" '$2==p {print 1; exit}' "$NEW_MANIFEST")" ] && continue
     [ -e "$TARGET/$p" ] || continue
+    printf '%s' "$PROJECT_RELS" | grep -qxF -- "$p" && continue   # au projet, ou conservé
     [ "$OBS_HEAD" -eq 1 ] || { echo; echo "${c_b}Obsolètes${c_0}"; OBS_HEAD=1; }
     echo "${c_y}  !${c_0} $p — n'est plus fourni par le kit, à supprimer à la main"
     record "$h" "$p"
@@ -237,11 +272,30 @@ ${c_y}${c_b}CLAUDE.md est à l'ancien format${c_0} (stack, commandes et principe
 Depuis la 0.7.0, CLAUDE.md appartient au kit et le projet vit dans PROJECT.md.
 Migration, une fois :
 
-  mv CLAUDE.md CLAUDE.md.old && $SRC/install.sh $TARGET --update --force
+  mv CLAUDE.md CLAUDE.md.old && "$SRC/install.sh" "$TARGET" --update --force
 
-puis reporte dans PROJECT.md ce que CLAUDE.md.old contenait de propre au projet
-(références, stack, structure, commandes, garde-fou n°6, principes, chemins
-sensibles, section /myteam), et supprime CLAUDE.md.old. Détail : CHANGELOG.md.
+(sans le mv, CLAUDE.md n'est pas remplacé, même avec --force). Puis reporte dans
+PROJECT.md ce que CLAUDE.md.old contenait de propre au projet (références,
+stack, structure, commandes, garde-fou n°6, principes, chemins sensibles,
+section /myteam), et supprime CLAUDE.md.old. Détail : CHANGELOG.md.
+MSG
+fi
+
+if [ -n "$HOOK_HELD" ]; then
+  cat <<MSG
+
+${c_y}${c_b}Le hook git a été personnalisé${c_0} : jusqu'à la 0.7.0, sa configuration était
+écrite dans le fichier. Il n'a pas été remplacé — ces valeurs seraient perdues :
+
+$(printf '%s\n' "$HOOK_HELD" | sed 's/^/    /')
+
+Reporte-les dans .claude/git-guardrail.json (clés protected, promotions,
+enforce_conventional_commits, branch_hint — voir le fichier), puis :
+
+  mv .claude/hooks/git-guardrail.py .claude/hooks/git-guardrail.py.old
+  "$SRC/install.sh" "$TARGET" --update
+
+et supprime git-guardrail.py.old. Détail : CHANGELOG.md, 0.7.0.
 MSG
 fi
 
@@ -249,7 +303,7 @@ if [ "$UPDATE" -eq 1 ]; then
   cat <<MSG
 
 ${c_b}Mis à jour.${c_0} Les fichiers du projet (PROJECT.md, AGENTS.md, MEMORY.md,
-settings.json) n'ont pas été touchés. Lis l'entrée $VERSION de CHANGELOG.md
+rules/tickets.md, git-guardrail.json, settings.json) n'ont pas été touchés. Lis l'entrée $VERSION de CHANGELOG.md
 pour ce qui reste à faire à la main, puis ${c_b}relance la session Claude Code${c_0}.
 MSG
   exit 0
@@ -263,8 +317,9 @@ ${c_b}Installé.${c_0} Il reste trois choses à faire, à la main :
      Commandes${c_0} — il est pré-rempli depuis ton manifeste, mais un nom faux
      fait « valider dans le vide ». Un template à moitié rempli est pire que
      pas de template.
-  2. Ajuster le bloc CONFIG de .claude/hooks/git-guardrail.py
-     (PROTECTED, PROMOTIONS, ENFORCE_CONVENTIONAL_COMMITS).
+  2. Ajuster .claude/git-guardrail.json (protected, promotions,
+     enforce_conventional_commits, branch_hint) et remplir .claude/rules/tickets.md.
+     Ces deux fichiers sont à toi : le kit ne les réécrit jamais.
   3. ${c_b}Relancer la session Claude Code${c_0} : les hooks ET les permissions sont
      lus au démarrage. Tant que tu n'as pas relancé, ni le garde-fou git ni la
      liste noire ne sont actifs.

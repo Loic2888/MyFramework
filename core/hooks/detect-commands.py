@@ -6,8 +6,10 @@ markdown. Ce qu'il ne trouve pas reste en `<placeholder>` — un faux nom de
 commande est pire qu'un trou, parce que Claude croirait valider.
 
     python3 detect-commands.py [dossier]                  -> tableau sur stdout
-    python3 detect-commands.py [dossier] --patch <PROJECT.md> -> remplace la
-        section "## Commandes" du fichier. Sort 1 si rien n'a changé.
+    python3 detect-commands.py [dossier] --patch <PROJECT.md> -> remplit, dans la
+        section "## Commandes", les seules cellules encore en <placeholder>.
+        Le reste de la section n'est jamais touché. Sort 1 si rien n'a changé.
+    python3 detect-commands.py --selftest
 """
 import json
 import re
@@ -89,6 +91,9 @@ def from_cargo(root):
 
 def main():
     args = sys.argv[1:]
+    if "--selftest" in args:
+        selftest()
+        return 0
     patch_target = None
     if "--patch" in args:
         i = args.index("--patch")
@@ -135,46 +140,66 @@ def main():
     if not patch_target.is_file():
         return 1
     txt = patch_target.read_text(encoding="utf-8")
-
     section = re.search(r"^## Commandes\n.*?(?=^## |^---\s*$)", txt, re.S | re.M)
     if section is None:
         return 1
 
-    # Ne remplir QUE les trous. Une ligne déjà saisie à la main (pas de `<`)
-    # est conservée telle quelle — la détection ne doit jamais écraser un choix.
-    existing = dict(re.findall(r"^\| ([^|]+?) *\| *`([^`]*)` *\|$",
-                               section.group(0), re.M))
-    kept = 0
-    merged = {}
-    for label in WANTED:
-        cur = existing.get(label, "").strip()
-        if cur and "<" not in cur:
-            merged[label] = cur
-            kept += 1
-        elif label in found:
-            merged[label] = found[label]
-        else:
-            merged[label] = f"<à remplir : {label.lower()}>"
+    new_section, n = fill_placeholders(section.group(0), found)
+    if n == 0:
+        return 1  # rien a remplir : le fichier n'est pas touche
+    patch_target.write_text(txt[:section.start()] + new_section + txt[section.end():],
+                            encoding="utf-8")
+    return 0
 
-    if merged == {l: existing.get(l, "").strip() for l in WANTED}:
-        return 1  # rien à changer
 
-    rows2 = "\n".join(f"| {l} | `{merged[l]}` |" for l in WANTED)
-    note2 = note + (f" {kept} ligne(s) saisie(s) à la main, conservée(s)." if kept else "")
-    block2 = f"""## Commandes
+ROW = re.compile(r"^\| ([^|]+?) *\| *`([^`]*)` *\|$", re.M)
+
+
+def fill_placeholders(section: str, found: dict) -> tuple[str, int]:
+    """Remplace, ligne par ligne, les SEULES cellules encore en `<placeholder>`.
+
+    Tout le reste de la section — lignes ajoutees a la main, notes, commandes
+    deja saisies — est laisse tel quel : cette section appartient au projet.
+    """
+    count = 0
+
+    def one(m: re.Match) -> str:
+        nonlocal count
+        label, cur = m.group(1).strip(), m.group(2)
+        if label in WANTED and "<" in cur and label in found:
+            count += 1
+            return f"| {label} | `{found[label]}` |"
+        return m.group(0)
+
+    return ROW.sub(one, section), count
+
+
+def selftest() -> None:
+    sec = """## Commandes
 
 | Quoi | Commande |
 |---|---|
-{rows2}
+| Dev | `<npm run dev>` |
+| Typecheck | `make types` |
+| Lint | `<npm run lint>` |
+| E2E | `<npm run e2e>` |
 
-> Claude lance ces commandes pour se valider. Si les noms ne sont pas exacts,
-> il valide dans le vide — vérifie-les contre ton manifeste.
-> {note2}
-
+> Ma note, a moi.
 """
-    patch_target.write_text(txt[:section.start()] + block2 + txt[section.end():],
-                            encoding="utf-8")
-    return 0
+    out, n = fill_placeholders(sec, {"Dev": "npm run dev", "Typecheck": "tsc", "Lint": "eslint ."})
+    ok = (
+        n == 2                                   # Dev et Lint seulement
+        and "| Dev | `npm run dev` |" in out
+        and "| Lint | `eslint .` |" in out
+        and "| Typecheck | `make types` |" in out  # saisie a la main : gardee
+        and "| E2E | `<npm run e2e>` |" in out     # ligne hors liste : gardee
+        and "> Ma note, a moi." in out            # note du projet : gardee
+    )
+    _, n2 = fill_placeholders(out, {"Dev": "x", "Lint": "y"})
+    ok = ok and n2 == 0                          # idempotent : rien a refaire
+    if not ok:
+        sys.exit("detect-commands : selftest en echec\n" + out)
+    print("OK — detect-commands")
 
 
 if __name__ == "__main__":

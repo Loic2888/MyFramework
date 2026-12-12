@@ -66,6 +66,15 @@ From previous steps:
 bash {skill_dir}/scripts/update-progress.sh "{task_id}" "03" "execute-teams" "in_progress"
 ```
 
+### 1b. Regression Test First (if the plan has one)
+
+If the plan starts with a regression test (step-02 §3b), the **same rule as
+step-03 §2b applies with a team**: that test is written and run **before any
+teammate touches the fix**, and it must **fail for the reason of the bug**.
+Do it yourself or give it to one teammate as the first, blocking task — every
+fix task depends on it. A team that fixes first and tests after proves nothing.
+Report both runs (fail, then pass) in the results.
+
 ### 2. Analyze Tasks for Team Sizing
 
 Review TaskList and determine team size:

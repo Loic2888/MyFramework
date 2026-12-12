@@ -21,14 +21,21 @@ L'installeur n'écrase jamais un fichier existant, et refuse de remplacer un
 idempotent : le relancer ne casse rien.
 
 **Mettre à jour un projet installé.** Le kit sépare ce qui est à lui de ce qui
-est au projet. `CLAUDE.md`, `rules/`, `commands/`, le hook et les skills sont
-au kit ; `PROJECT.md`, `AGENTS.md`, `MEMORY.md` et `settings.json` sont au
-projet. L'installeur note dans `.claude/myframework.manifest` l'empreinte de
-chaque fichier du kit qu'il pose. `--update` remplace un fichier du kit
-**seulement s'il n'a pas été modifié depuis** ; un fichier retouché par le
-projet est conservé et signalé, un fichier que le kit ne fournit plus est
-signalé et jamais supprimé. Les fichiers du projet ne sont jamais touchés, même
-avec `--update --force`.
+est au projet. `CLAUDE.md`, `rules/` (sauf `tickets.md`), `commands/`, le hook
+et les skills sont au kit ; `PROJECT.md`, `AGENTS.md`, `MEMORY.md`,
+`rules/tickets.md`, `git-guardrail.json` et `settings.json` sont au projet.
+L'installeur note dans `.claude/myframework.manifest` l'empreinte de chaque
+fichier du kit qu'il pose. `--update` remplace un fichier du kit **seulement
+s'il n'a pas été modifié depuis** ; un fichier retouché par le projet est
+conservé et signalé, un fichier que le kit ne fournit plus est signalé et
+jamais supprimé. Les fichiers du projet ne sont jamais touchés, même avec
+`--update --force`. Deux contenus ne sont jamais écrasés, même avec `--force` :
+un `CLAUDE.md` à l'ancien format (il contient la stack du projet) et un hook
+dont la configuration a été personnalisée dans le fichier — les perdre
+détruirait le contenu du projet, ou désactiverait en silence une protection.
+
+L'installeur utilise `realpath -m --relative-to`, donc GNU coreutils (Linux,
+WSL ; sur macOS : `brew install coreutils`).
 
 > **Première fois ?** [`tuto.md`](tuto.md) déroule un projet complet de zéro,
 > étape par étape, avec les commandes exactes à taper et ce que tu dois faire
@@ -210,7 +217,7 @@ Ce qui rend le reste sûr, et qui s'installe toujours :
 | `AGENTS.md` | racine du projet | Le contrat d'autonomie : se relire, regarder avant de supprimer, ne jamais toucher `main`, secrets lisibles mais jamais ressortis |
 | `MEMORY.md` | racine du projet | Décisions techniques et leur pourquoi, pièges déjà payés |
 | `settings.json` | `.claude/` | Permissions ouvertes (Bash, Edit, Write sans confirmation) + liste noire des opérations irréversibles |
-| `hooks/git-guardrail.py` | `.claude/hooks/` | Bloque `git push` sur une branche protégée **avant** exécution. 29 cas de test, `--selftest`. |
+| `hooks/git-guardrail.py` | `.claude/hooks/` | Bloque `git push` sur une branche protégée **avant** exécution. 38 cas de test, `--selftest`. Sa configuration est dans `.claude/git-guardrail.json`, à toi. |
 | `rules/git-pr.md` | `.claude/rules/` | Le pourquoi et les cas limites du flux git/PR |
 | `rules/tickets.md` | `.claude/rules/` | Convention de tickets, à adapter au tracker |
 | `rules/routing.md` | `.claude/rules/` | Le détail du routage : signaux, flags, cas limites |
@@ -283,8 +290,10 @@ Trois choses que l'installeur ne peut pas faire à ta place :
    ce qui n'a pas été trouvé reste un placeholder — et un nom faux fait
    « valider dans le vide ». C'est ce tableau que lance `apex` à son étape de
    validation : non rempli, la validation est décorative.
-2. **Ajuster le bloc `CONFIG` du hook** : `PROTECTED`, `PROMOTIONS`,
-   `ENFORCE_CONVENTIONAL_COMMITS`, `BRANCH_HINT`.
+2. **Ajuster `.claude/git-guardrail.json`** : `protected`, `promotions`,
+   `enforce_conventional_commits`, `branch_hint`. Ce fichier est au projet : le
+   kit ne le réécrit jamais, donc `--update` peut remplacer le hook sans
+   perdre ta configuration. Absent ou illisible, ce sont les défauts.
 3. **Relancer la session Claude Code.** Les hooks sont lus au démarrage, et un
    hook nouvellement déclaré demande ta validation avant de s'activer.
 

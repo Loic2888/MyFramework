@@ -19,6 +19,7 @@ Version générique, zéro donnée d'entreprise dedans.
 | `rules/constitution.md` | `.claude/rules/` | Idem — ce qu'est la constitution du projet et le contrôle qui la fait appliquer |
 | `settings.json` | `.claude/` | Au démarrage — c'est lui qui branche le hook |
 | `hooks/git-guardrail.py` | `.claude/hooks/` | Avant **chaque** commande bash de Claude |
+| `git-guardrail.json` | `.claude/` | Lu par le hook à chaque commande — la configuration, à toi |
 
 Les garde-fous critiques sont volontairement **dans `CLAUDE.md`** et pas dans
 `rules/` : ce fichier est le seul dont le chargement est garanti à chaque
@@ -57,14 +58,16 @@ fausses avec la même conviction que des vraies.
    propre au projet, ou supprime la section.
 3. **`rules/tickets.md`** — le tracker, le projet, les domaines de labels.
    Supprime les sections qui ne s'appliquent pas.
-4. **`hooks/git-guardrail.py`**, bloc `CONFIG` en haut :
-   - `PROTECTED` — par défaut `main` et `master`
-   - `PROMOTIONS` — laisse vide sauf si tu as une branche de déploiement
-     (ex. prod en fast-forward de `main` : `PROTECTED` ajoute `"production"`,
-     et `PROMOTIONS = {("main", "production")}`)
-   - `ENFORCE_CONVENTIONAL_COMMITS` — passe à `False` si tu ne veux pas de
-     contrainte sur les messages
-   - `BRANCH_HINT` — le format affiché quand un push est refusé
+4. **`.claude/git-guardrail.json`** — la configuration du hook. Le fichier
+   est à toi, le kit ne le réécrit jamais ; le hook, lui, est au kit et se met
+   à jour. Absent ou illisible : les valeurs par défaut s'appliquent.
+   - `protected` — par défaut `["main", "master"]`
+   - `promotions` — laisse vide sauf si tu as une branche de déploiement
+     (ex. prod en fast-forward de `main` : `protected` ajoute `"production"`,
+     et `promotions` vaut `[["main", "production"]]`)
+   - `enforce_conventional_commits` — `false` si tu ne veux pas de contrainte
+     sur les messages
+   - `branch_hint` — le format affiché quand un push est refusé
 
 ## Ce que le hook bloque
 
@@ -88,7 +91,7 @@ echo "git push origin main"                   (une commande citée n'est pas ex�
 ```
 
 Le hook lit les refspecs plutôt que de chercher le mot « main » dans la ligne :
-c'est ce qui évite de bloquer une branche nommée `fix-main-menu`. Les 29 cas de
+c'est ce qui évite de bloquer une branche nommée `fix-main-menu`. Les 38 cas de
 test couvrent ces distinctions — lance `--selftest` après toute modification.
 
 ## Limites, dites franchement

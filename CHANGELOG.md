@@ -30,8 +30,19 @@ faite le dépôt `multica-ai/andrej-karpathy-skills` — adaptés, pas copiés.
   fichier tel que le kit l'a posé : `--update` ne remplace que ceux qui n'ont
   **pas été modifiés depuis**. Un fichier retouché est conservé et signalé ; un
   fichier que le kit ne fournit plus est signalé, jamais supprimé. `PROJECT.md`,
-  `AGENTS.md`, `MEMORY.md` et `settings.json` ne sont jamais touchés, même avec
-  `--update --force`.
+  `AGENTS.md`, `MEMORY.md`, `rules/tickets.md`, `git-guardrail.json` et
+  `settings.json` ne sont jamais touchés, même avec `--update --force`. Deux
+  contenus ne sont jamais écrasés, même avec `--force` : un `CLAUDE.md` à
+  l'ancien format et un hook dont la configuration est personnalisée.
+- **`core/git-guardrail.json.template`** → `.claude/git-guardrail.json` — la
+  configuration du hook git (`protected`, `promotions`,
+  `enforce_conventional_commits`, `branch_hint`) sort du script. Avant, elle
+  était en tête de `git-guardrail.py` : l'éditer faisait du hook un fichier
+  « modifié localement », donc jamais mis à jour par `--update`, et `--force`
+  effaçait la configuration. Maintenant le hook est au kit, la configuration au
+  projet. Fichier absent ou illisible : valeurs par défaut, sans erreur.
+- **`tests/test-install.sh`** — rejoue les scénarios de l'installeur dans un
+  dossier temporaire (33 cas). Chaque cas est un bug déjà rencontré.
 - **Section `✍️ Écrire du code — quatre réflexes`** dans `CLAUDE.md` :
   réfléchir avant de coder (hypothèses dites, lectures multiples montrées) ·
   le plus simple qui marche (pas d'abstraction pour un seul usage, pas d'option
@@ -64,16 +75,33 @@ faite le dépôt `multica-ai/andrej-karpathy-skills` — adaptés, pas copiés.
   `saas-create-tasks`, `apex-converge`, `/start` (l'étape 4b remplit
   `PROJECT.md`) et `/myteam` (la règle d'orchestration s'ancre dans
   `PROJECT.md`).
-- **`detect-commands.py`** pré-remplit le tableau `Commandes` de `PROJECT.md`.
+- **`detect-commands.py`** remplit les cellules encore en `<placeholder>` du
+  tableau `Commandes` de `PROJECT.md`, **et rien d'autre** : une ligne ajoutée à
+  la main, une note ou une commande déjà saisie ne sont jamais réécrites. Il ne
+  tourne plus avec `--update`. Nouveau `--selftest`.
+- **`rules/tickets.md` passe côté projet** : il se remplit avec le tracker et
+  les labels, donc `--update` ne le remplace plus.
+- **Le hook git passe à 38 cas** (29 + 9 sur la lecture de la configuration :
+  fichier valide, absent, invalide, clés mal typées).
+- **`apex -m`** (`step-03-execute-teams.md`) applique aussi la règle du test de
+  régression d'abord : avec une équipe, le test s'écrit et échoue avant que
+  quiconque ne touche à la correction.
 - **Les skills s'installent fichier par fichier** (et plus en bloc) : un
   fichier ajouté à une skill dans une version suivante arrive sans `--force`.
 
 ### Mise à jour d'un projet déjà installé
 
 C'est la dernière mise à jour qui se fait à la main : elle pose le manifeste
-qui rend les suivantes automatiques.
+qui rend les suivantes automatiques. Ordre à respecter :
 
-1. **Sors ton `CLAUDE.md` du chemin**, puis lance la mise à jour :
+1. **Si tu as personnalisé le hook git** (`PROTECTED`, `PROMOTIONS`,
+   `ENFORCE_CONVENTIONAL_COMMITS`, `BRANCH_HINT` en tête de
+   `.claude/hooks/git-guardrail.py`) : l'installeur ne le remplacera pas, il
+   t'affichera les valeurs. Reporte-les dans `.claude/git-guardrail.json`
+   (clés `protected`, `promotions` en liste de paires, `enforce_conventional_commits`,
+   `branch_hint`), puis `mv .claude/hooks/git-guardrail.py{,.old}` — le hook
+   du kit s'installera à la place. Sans personnalisation, rien à faire.
+2. **Sors ton `CLAUDE.md` du chemin**, puis lance la mise à jour :
 
    ```bash
    mv CLAUDE.md CLAUDE.md.old
@@ -83,12 +111,13 @@ qui rend les suivantes automatiques.
    Sans manifeste, le kit ne peut pas savoir si ses fichiers ont été modifiés
    chez toi : `--force` est nécessaire pour prendre les versions 0.7.0 de
    `rules/`, `commands/` et `apex`. **Relis ton diff après** — `--force`
-   écrase aussi tes adaptations locales de ces fichiers (typiquement
-   `rules/tickets.md` et le bloc `CONFIG` du hook : remets-les). Il ne touche
-   en revanche **ni `AGENTS.md`, ni `MEMORY.md`, ni `settings.json`**.
-   Lancé sans le `mv`, l'installeur détecte l'ancien format, ne crée pas
-   `PROJECT.md` et réaffiche ces instructions.
-2. **Reporte dans `PROJECT.md`** ce que `CLAUDE.md.old` contenait de propre au
+   écrase aussi tes adaptations locales de ces fichiers. Il ne touche en
+   revanche **ni `PROJECT.md`, ni `AGENTS.md`, ni `MEMORY.md`, ni
+   `rules/tickets.md`, ni `git-guardrail.json`, ni `settings.json`**. Sans le
+   `mv`, ton `CLAUDE.md` à l'ancien format n'est **pas** remplacé, même avec
+   `--force` : l'installeur ne crée pas `PROJECT.md` et réaffiche ces
+   instructions.
+3. **Reporte dans `PROJECT.md`** ce que `CLAUDE.md.old` contenait de propre au
    projet : références, stack, structure, tableau `Commandes`, approbation
    avant merge, garde-fou n°6, `⚖️ Principes de ce projet`, chemins sensibles,
    et la section « 🥇 Règle d'or — orchestration par le Lead » si `/myteam` en
@@ -96,7 +125,10 @@ qui rend les suivantes automatiques.
    `Dérogations`, avec sa raison. Claude le fait très bien :
    *« Reporte dans PROJECT.md tout ce que CLAUDE.md.old a de propre au
    projet. »* Puis supprime `CLAUDE.md.old`.
-3. **Relance la session Claude Code.**
+4. **Corrige `AGENTS.md`** : celui d'un projet existant renvoie encore au
+   « tableau Commandes de `CLAUDE.md` » et à `CLAUDE.md` pour le « quoi ». Le
+   kit ne réécrit pas ce fichier — remplace ces mentions par `PROJECT.md`.
+5. **Relance la session Claude Code.**
 
 Ensuite, pour toute version future : `./install.sh <cible> --update`, sans
 `--force`.

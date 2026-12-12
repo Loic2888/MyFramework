@@ -10,6 +10,12 @@ refuse la commande. Le harnais l'execute, pas le modele.
 
 Sortie : exit 2 = commande bloquee (stderr renvoye a Claude) ; exit 0 = autorisee.
 
+Configuration : `.claude/git-guardrail.json`, a cote du dossier hooks. Ce fichier
+appartient au projet : le kit le pose une fois et n'y touche plus, donc ce hook
+peut etre mis a jour (`install.sh --update`) sans perdre ta configuration. Absent
+ou illisible, ce sont les valeurs par defaut ci-dessous qui s'appliquent : on ne
+bloque jamais au hasard sur un doute technique.
+
 Installation : voir ../README.md
 Verification : python3 .claude/hooks/git-guardrail.py --selftest
 """
@@ -20,26 +26,64 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 # ============================================================
-# CONFIG — les seules lignes a editer
+# CONFIGURATION — valeurs par defaut ; le projet les surcharge dans
+# .claude/git-guardrail.json (cles : protected, promotions,
+# enforce_conventional_commits, branch_hint)
 # ============================================================
 
-# Branches sur lesquelles on ne pousse jamais directement.
-PROTECTED = {"main", "master"}
+DEFAULT_CONFIG = {
+    # Branches sur lesquelles on ne pousse jamais directement.
+    "protected": {"main", "master"},
+    # Promotions autorisees, sous la forme (source, destination). Exemple d'un
+    # projet ou la prod est un fast-forward de main :
+    #   protected  = ["main", "master", "production"]
+    #   promotions = [["main", "production"]]
+    "promotions": set(),
+    # Verifier le format des messages de commit.
+    "enforce_conventional_commits": True,
+    # Format de branche attendu, affiche dans le message de blocage.
+    "branch_hint": "<user>/<id-ticket>-<slug>",
+}
 
-# Promotions autorisees, sous la forme (source, destination).
-# Exemple d'un projet ou la prod est un fast-forward de main :
-#   PROTECTED  = {"main", "master", "production"}
-#   PROMOTIONS = {("main", "production")}
-# Laisser vide si tu n'as pas de branche de deploiement.
-PROMOTIONS: set[tuple[str, str]] = set()
+CONFIG_FILE = Path(__file__).resolve().parent.parent / "git-guardrail.json"
 
-# Verifier le format des messages de commit.
-ENFORCE_CONVENTIONAL_COMMITS = True
 
-# Format de branche attendu, affiche dans le message de blocage.
-BRANCH_HINT = "<user>/<id-ticket>-<slug>"
+def load_config(path: Path = CONFIG_FILE) -> dict:
+    """Defaults, surcharges par le fichier du projet.
+
+    Fichier absent, JSON invalide, cle du mauvais type : on retombe sur le
+    defaut de CETTE cle, sans erreur. Un garde-fou qui plante ou bloque sur un
+    fichier mal forme finit desactive.
+    """
+    cfg = {k: (set(v) if isinstance(v, set) else v) for k, v in DEFAULT_CONFIG.items()}
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return cfg
+    if not isinstance(raw, dict):
+        return cfg
+
+    prot = raw.get("protected")
+    if isinstance(prot, list) and all(isinstance(b, str) for b in prot):
+        cfg["protected"] = set(prot)
+    promo = raw.get("promotions")
+    if isinstance(promo, list) and all(
+        isinstance(p, list) and len(p) == 2 and all(isinstance(x, str) for x in p)
+        for p in promo
+    ):
+        cfg["promotions"] = {(p[0], p[1]) for p in promo}
+    enforce = raw.get("enforce_conventional_commits")
+    if isinstance(enforce, bool):
+        cfg["enforce_conventional_commits"] = enforce
+    hint = raw.get("branch_hint")
+    if isinstance(hint, str) and hint.strip():
+        cfg["branch_hint"] = hint
+    return cfg
+
 
 # ============================================================
 
@@ -152,36 +196,38 @@ def commit_subject(tokens: list[str], raw: str) -> str | None:
     return (value.splitlines() or [""])[0].strip()
 
 
-def block_push(dst: str) -> str:
+def block_push(dst: str, cfg: dict) -> str:
+    hint = cfg["branch_hint"]
     return (
         f"BLOQUE — push direct sur `{dst}` interdit.\n"
         f"Convention : 1 ticket = 1 branche = 1 PR.\n"
-        f"  git switch -c {BRANCH_HINT}\n"
-        f"  git push -u origin {BRANCH_HINT}\n"
+        f"  git switch -c {hint}\n"
+        f"  git push -u origin {hint}\n"
         f"puis ouvre une PR vers `{dst}`.\n"
         f"Ref : CLAUDE.md, section Garde-fous."
     )
 
 
-def verdict(cmd: str, branch: str) -> str | None:
+def verdict(cmd: str, branch: str, cfg: dict) -> str | None:
     """Message de blocage, ou None si la commande passe."""
+    protected, promotions = cfg["protected"], cfg["promotions"]
     for tokens in segments(cmd):
         if "git" not in tokens:
             continue
 
         if "push" in tokens:
             pairs, everything = push_targets(tokens, branch)
-            if everything and PROTECTED:
+            if everything and protected:
                 return (
                     "BLOQUE — `git push --all` / `--mirror` pousse aussi les "
-                    f"branches protegees ({', '.join(sorted(PROTECTED))}).\n"
+                    f"branches protegees ({', '.join(sorted(protected))}).\n"
                     "Pousse la branche courante nommement."
                 )
             for src, dst in pairs:
-                if dst in PROTECTED and (src, dst) not in PROMOTIONS:
-                    return block_push(dst)
+                if dst in protected and (src, dst) not in promotions:
+                    return block_push(dst, cfg)
 
-        if ENFORCE_CONVENTIONAL_COMMITS and "commit" in tokens:
+        if cfg["enforce_conventional_commits"] and "commit" in tokens:
             subject = commit_subject(tokens, cmd)
             if subject and not EXEMPT_SUBJECT.match(subject) and not SEMANTIC.match(subject):
                 return (
@@ -244,15 +290,61 @@ def selftest() -> None:
         ("ls -la", "main", False),
         ("npm run build", "main", False),
     ]
+    # Toujours avec les valeurs par defaut : le selftest ne doit pas dependre de
+    # la configuration du projet (une prod protegee ferait echouer des cas).
+    default = load_config(Path("/nonexistent/git-guardrail.json"))
     failed = 0
-    for cmd, branch, expected in cases:
-        got = verdict(cmd, branch) is not None
+    total = 0
+
+    def check(label: str, got, expected) -> None:
+        nonlocal failed, total
+        total += 1
         if got != expected:
             failed += 1
-            print(f"FAIL {cmd!r} sur {branch!r} : bloque={got}, attendu={expected}")
+            print(f"FAIL {label} : obtenu={got!r}, attendu={expected!r}")
+
+    for cmd, branch, expected in cases:
+        check(f"{cmd!r} sur {branch!r}", verdict(cmd, branch, default) is not None, expected)
+
+    # --- configuration du projet (.claude/git-guardrail.json)
+    with tempfile.TemporaryDirectory() as tmp:
+        f = Path(tmp) / "git-guardrail.json"
+
+        f.write_text('{"protected": ["main", "production"], '
+                     '"promotions": [["main", "production"]], '
+                     '"branch_hint": "feat/<id>"}', encoding="utf-8")
+        cfg = load_config(f)
+        check("config: push direct sur production bloque",
+              verdict("git push origin production", "x", cfg) is not None, True)
+        check("config: promotion main->production autorisee",
+              verdict("git push origin main:production", "x", cfg) is None, True)
+        check("config: master n'est plus protegee",
+              verdict("git push origin master", "x", cfg) is None, True)
+        check("config: branch_hint repris dans le message",
+              "feat/<id>" in (verdict("git push origin main", "x", cfg) or ""), True)
+
+        f.write_text('{"enforce_conventional_commits": false}', encoding="utf-8")
+        check("config: commits non verifies si desactive",
+              verdict('git commit -m "WIP"', "x", load_config(f)) is None, True)
+
+        f.write_text("{ ceci n'est pas du json", encoding="utf-8")
+        check("config invalide: defaut, main reste protegee",
+              verdict("git push origin main", "x", load_config(f)) is not None, True)
+
+        f.write_text('{"protected": "main", "promotions": [["a"]], '
+                     '"enforce_conventional_commits": "oui", "branch_hint": 3}',
+                     encoding="utf-8")
+        check("config mal typee: valeurs par defaut",
+              load_config(f), default)
+
+        f.write_text("[1, 2]", encoding="utf-8")
+        check("config qui n'est pas un objet: defaut", load_config(f), default)
+
+    check("config absente: defaut", load_config(Path("/nonexistent/x.json")), default)
+
     if failed:
-        sys.exit(f"{failed}/{len(cases)} cas en echec")
-    print(f"OK — {len(cases)} cas")
+        sys.exit(f"{failed}/{total} cas en echec")
+    print(f"OK — {total} cas")
 
 
 def main() -> None:
@@ -269,7 +361,7 @@ def main() -> None:
         sys.exit(0)
 
     cmd = (data.get("tool_input") or {}).get("command", "") or ""
-    msg = verdict(cmd, current_branch())
+    msg = verdict(cmd, current_branch(), load_config())
     if msg:
         print(msg, file=sys.stderr)
         sys.exit(2)

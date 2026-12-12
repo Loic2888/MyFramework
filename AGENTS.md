@@ -66,7 +66,7 @@ change rien et n'affiche que « déjà à jour ».
 `--force` : il porte les permissions et la config MCP du projet. La détection
 de commandes ne remplit que les trous, jamais une ligne saisie à la main.
 
-**Le garde-fou git passe ses 29 cas.** Il s'exécute avant chaque commande bash
+**Le garde-fou git passe ses 38 cas.** Il s'exécute avant chaque commande bash
 dans tous les projets installés. Toute modification du parsing s'accompagne
 d'un cas de test.
 
@@ -98,11 +98,11 @@ for f in sorted(pathlib.Path('.').glob('core/**/*.md')) + sorted(pathlib.Path('.
 PY
 
 # 3. garde-fou
-python3 core/hooks/git-guardrail.py --selftest        # attendu : OK — 29 cas
+python3 core/hooks/git-guardrail.py --selftest        # attendu : OK — 38 cas
 
 # 4. installation réelle, deux fois
 rm -rf /tmp/fwtest && mkdir -p /tmp/fwtest
-./install.sh /tmp/fwtest -m hubspot-app-builder        # doit finir sur OK — 29 cas
+./install.sh /tmp/fwtest -m hubspot-app-builder        # doit finir sur OK — 38 cas
 ./install.sh /tmp/fwtest                               # doit être 100% « déjà à jour »
 
 # 5. contamination
