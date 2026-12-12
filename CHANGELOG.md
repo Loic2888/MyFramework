@@ -6,6 +6,133 @@ entrée dit donc **quoi faire pour mettre à jour un projet déjà installé**.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/),
 versionnage [SemVer](https://semver.org/lang/fr/).
 
+## [0.7.0] — 2026-12-12
+
+Deux manques. Le premier : rien dans le kit ne disait à Claude d'écrire **le
+plus simple qui marche**, ni de prouver un bug par un test avant de le corriger
+— les deux erreurs les plus fréquentes du code généré. Le second : un projet
+installé restait figé sur sa version, parce que `CLAUDE.md` mélangeait les
+règles du kit et les informations du projet, et qu'on ne pouvait donc jamais
+le remplacer. Les quatre réflexes viennent des observations d'Andrej Karpathy
+sur les erreurs typiques des LLM qui codent, dans la mise en forme qu'en a
+faite le dépôt `multica-ai/andrej-karpathy-skills` — adaptés, pas copiés.
+
+### Ajouté
+
+- **`core/PROJECT.md.template`** — tout ce qui est propre au projet sort de
+  `CLAUDE.md` : références, stack, structure, tableau `Commandes`, approbation
+  avant merge, garde-fou propre (l'ancien n°6), `⚖️ Principes de ce projet`,
+  chemins sensibles, et une nouvelle section **`Dérogations`** pour lever une
+  règle produit avec sa raison. Le kit ne réécrit jamais ce fichier.
+- **`./install.sh <cible> --update`** — met à jour les fichiers du kit
+  (`CLAUDE.md`, `rules/`, `commands/`, hook, skills, modules installés). Un
+  manifeste, `.claude/myframework.manifest`, garde l'empreinte de chaque
+  fichier tel que le kit l'a posé : `--update` ne remplace que ceux qui n'ont
+  **pas été modifiés depuis**. Un fichier retouché est conservé et signalé ; un
+  fichier que le kit ne fournit plus est signalé, jamais supprimé. `PROJECT.md`,
+  `AGENTS.md`, `MEMORY.md`, `rules/tickets.md`, `git-guardrail.json` et
+  `settings.json` ne sont jamais touchés, même avec `--update --force`. Deux
+  contenus ne sont jamais écrasés, même avec `--force` : un `CLAUDE.md` à
+  l'ancien format et un hook dont la configuration est personnalisée.
+- **`core/git-guardrail.json.template`** → `.claude/git-guardrail.json` — la
+  configuration du hook git (`protected`, `promotions`,
+  `enforce_conventional_commits`, `branch_hint`) sort du script. Avant, elle
+  était en tête de `git-guardrail.py` : l'éditer faisait du hook un fichier
+  « modifié localement », donc jamais mis à jour par `--update`, et `--force`
+  effaçait la configuration. Maintenant le hook est au kit, la configuration au
+  projet. Fichier absent ou illisible : valeurs par défaut, sans erreur.
+- **`tests/test-install.sh`** — rejoue les scénarios de l'installeur dans un
+  dossier temporaire (33 cas). Chaque cas est un bug déjà rencontré.
+- **Section `✍️ Écrire du code — quatre réflexes`** dans `CLAUDE.md` :
+  réfléchir avant de coder (hypothèses dites, lectures multiples montrées) ·
+  le plus simple qui marche (pas d'abstraction pour un seul usage, pas d'option
+  non demandée, pas d'erreur gérée pour un cas impossible) · changements
+  chirurgicaux (supprimer les orphelins **de son propre** changement, signaler
+  le code mort préexistant sans y toucher) · objectif vérifiable (un bug = un
+  test qui échoue, puis la correction).
+- **`apex`, test de régression d'abord** — pour un bug, et si le projet a des
+  tests, le premier changement du plan est un test qui reproduit le bug
+  (étape 02 §3b), indépendamment de `-t`. L'étape 03 l'écrit, le lance, exige
+  qu'il **échoue pour la raison du bug**, et seulement ensuite corrige. Un test
+  qui passe avant la correction arrête l'exécution : il ne prouve rien.
+
+### Modifié
+
+- **`CLAUDE.md` appartient désormais au kit.** Plus aucun placeholder : il
+  importe `PROJECT.md` et `MEMORY.md` (lignes `@PROJECT.md`, `@MEMORY.md`),
+  donc ils sont chargés à chaque session comme lui. Conséquence : `MEMORY.md`
+  coûte du contexte à chaque session — sa règle de tri compte plus que jamais.
+- **`apex`, étape 02 — les ambiguïtés en `auto`.** Avant, `-a` prenait l'option
+  recommandée en silence. Maintenant, chaque choix fait à la place de
+  l'utilisateur s'écrit dans une section `### Assumptions` du plan, et une
+  ambiguïté qui change ce que l'utilisateur verra (comportement, UI, données,
+  API publique) **arrête et demande**, même en `auto`.
+- **Contrôle constitutionnel** — la constitution = garde-fous et règles produit
+  de `CLAUDE.md` + principes, garde-fou propre et dérogations de `PROJECT.md`.
+  On n'amende plus `CLAUDE.md` : on déroge dans `PROJECT.md`. Repris dans
+  `rules/constitution.md`, `rules/produit.md`, `rules/routing.md`, `apex`
+  (étape 02), `saas-create-prd`, `saas-create-architecture`,
+  `saas-create-tasks`, `apex-converge`, `/start` (l'étape 4b remplit
+  `PROJECT.md`) et `/myteam` (la règle d'orchestration s'ancre dans
+  `PROJECT.md`).
+- **`detect-commands.py`** remplit les cellules encore en `<placeholder>` du
+  tableau `Commandes` de `PROJECT.md`, **et rien d'autre** : une ligne ajoutée à
+  la main, une note ou une commande déjà saisie ne sont jamais réécrites. Il ne
+  tourne plus avec `--update`. Nouveau `--selftest`.
+- **`rules/tickets.md` passe côté projet** : il se remplit avec le tracker et
+  les labels, donc `--update` ne le remplace plus.
+- **Le hook git passe à 38 cas** (29 + 9 sur la lecture de la configuration :
+  fichier valide, absent, invalide, clés mal typées).
+- **`apex -m`** (`step-03-execute-teams.md`) applique aussi la règle du test de
+  régression d'abord : avec une équipe, le test s'écrit et échoue avant que
+  quiconque ne touche à la correction.
+- **Les skills s'installent fichier par fichier** (et plus en bloc) : un
+  fichier ajouté à une skill dans une version suivante arrive sans `--force`.
+
+### Mise à jour d'un projet déjà installé
+
+C'est la dernière mise à jour qui se fait à la main : elle pose le manifeste
+qui rend les suivantes automatiques. Ordre à respecter :
+
+1. **Si tu as personnalisé le hook git** (`PROTECTED`, `PROMOTIONS`,
+   `ENFORCE_CONVENTIONAL_COMMITS`, `BRANCH_HINT` en tête de
+   `.claude/hooks/git-guardrail.py`) : l'installeur ne le remplacera pas, il
+   t'affichera les valeurs. Reporte-les dans `.claude/git-guardrail.json`
+   (clés `protected`, `promotions` en liste de paires, `enforce_conventional_commits`,
+   `branch_hint`), puis `mv .claude/hooks/git-guardrail.py{,.old}` — le hook
+   du kit s'installera à la place. Sans personnalisation, rien à faire.
+2. **Sors ton `CLAUDE.md` du chemin**, puis lance la mise à jour :
+
+   ```bash
+   mv CLAUDE.md CLAUDE.md.old
+   ./install.sh /chemin/vers/le/projet --update --force
+   ```
+
+   Sans manifeste, le kit ne peut pas savoir si ses fichiers ont été modifiés
+   chez toi : `--force` est nécessaire pour prendre les versions 0.7.0 de
+   `rules/`, `commands/` et `apex`. **Relis ton diff après** — `--force`
+   écrase aussi tes adaptations locales de ces fichiers. Il ne touche en
+   revanche **ni `PROJECT.md`, ni `AGENTS.md`, ni `MEMORY.md`, ni
+   `rules/tickets.md`, ni `git-guardrail.json`, ni `settings.json`**. Sans le
+   `mv`, ton `CLAUDE.md` à l'ancien format n'est **pas** remplacé, même avec
+   `--force` : l'installeur ne crée pas `PROJECT.md` et réaffiche ces
+   instructions.
+3. **Reporte dans `PROJECT.md`** ce que `CLAUDE.md.old` contenait de propre au
+   projet : références, stack, structure, tableau `Commandes`, approbation
+   avant merge, garde-fou n°6, `⚖️ Principes de ce projet`, chemins sensibles,
+   et la section « 🥇 Règle d'or — orchestration par le Lead » si `/myteam` en
+   a ajouté une. Une règle produit que tu avais supprimée devient une ligne de
+   `Dérogations`, avec sa raison. Claude le fait très bien :
+   *« Reporte dans PROJECT.md tout ce que CLAUDE.md.old a de propre au
+   projet. »* Puis supprime `CLAUDE.md.old`.
+4. **Corrige `AGENTS.md`** : celui d'un projet existant renvoie encore au
+   « tableau Commandes de `CLAUDE.md` » et à `CLAUDE.md` pour le « quoi ». Le
+   kit ne réécrit pas ce fichier — remplace ces mentions par `PROJECT.md`.
+5. **Relance la session Claude Code.**
+
+Ensuite, pour toute version future : `./install.sh <cible> --update`, sans
+`--force`.
+
 ## [0.6.0] — 2026-09-17
 
 Le kit savait lancer un produit et écrire du code en sécurité. Il ne savait pas

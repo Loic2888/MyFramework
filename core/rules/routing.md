@@ -147,7 +147,7 @@ implémentation passe par `<prefix>-lead`. Voir
 Deux façons de les mettre au travail, et il faut savoir laquelle on prend :
 
 - **Directement.** C'est la voie normale. La règle d'orchestration est ancrée
-  dans `CLAUDE.md`, donc la session principale spawne `<prefix>-lead`, qui
+  dans `PROJECT.md`, chargé avec `CLAUDE.md`, donc la session principale spawne `<prefix>-lead`, qui
   spawne ses spécialistes. Aucune skill supplémentaire n'est nécessaire.
 - **Via `apex -m`.** apex détecte `.claude/agents/`, lit les
   `strict_boundaries` de chaque spécialiste et assigne chaque tâche à celui qui
@@ -172,7 +172,7 @@ libellé, et au bout de trois fois l'utilisateur coupe.
 
 ## Ce que le routage ne fait jamais
 
-- **Il ne dispense d'aucun garde-fou.** Les six règles de `CLAUDE.md`
+- **Il ne dispense d'aucun garde-fou.** Les garde-fous de `CLAUDE.md`
   s'appliquent quelle que soit la voie, y compris directe.
 - **Il ne se substitue pas à une question.** Si la demande est ambiguë sur ce
   qui compte — le périmètre, le comportement attendu — demande. Router une

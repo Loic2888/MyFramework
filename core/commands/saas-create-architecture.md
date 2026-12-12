@@ -111,9 +111,9 @@ Tools reference: @https://github.com/Melvynx/aiblueprint/blob/main/ai-coding/too
 ## Phase 4b: Constitutional Check
 
 8. **Read the project constitution** — the `🥇 Garde-fous`,
-`📐 Règles produit` and `⚖️ Principes de ce projet` sections of
-`CLAUDE.md` — and run every technology choice past it **before** writing
-ARCHI.md. Method and verdicts: `.claude/rules/constitution.md`.
+`📐 Règles produit` sections of `CLAUDE.md`, and the `⚖️ Principes de ce
+projet`, garde-fou and `Dérogations` sections of `PROJECT.md` — and run every
+technology choice past it **before** writing ARCHI.md. Method and verdicts: `.claude/rules/constitution.md`.
 
 This is the stage where the constitution earns its keep. Most violations that
 are expensive later are decided here, in one line, by reflex:
@@ -140,7 +140,7 @@ raise the conflict, do not architect around it.
 Then write the **project principles** you have just settled — the three to
 seven things you do not want to re-litigate at every task ("all database writes
 go through a service function", "no new dependency without a zero-dependency
-alternative considered"). They belong in `CLAUDE.md`, section
+alternative considered"). They belong in `PROJECT.md`, section
 `⚖️ Principes de ce projet`, and `/start` will put them there at step 4b.
 
 ## Phase 5: Generate Architecture Document
@@ -230,7 +230,7 @@ nobody will apply.
 
 ## Project Principles
 
-Settled here, not re-litigated per task. These go into `CLAUDE.md`:
+Settled here, not re-litigated per task. These go into `PROJECT.md`:
 - [Principle 1 — verifiable, and it cost an alternative]
 - [Principle 2]
 
@@ -301,7 +301,7 @@ Settled here, not re-litigated per task. These go into `CLAUDE.md`:
 - Architecture Decision Records for key choices
 - Constitutional check table present, each ⚠️ materialised as a constraint or
   a task, no unresolved ⛔
-- Three to seven project principles written down, verifiable, ready for CLAUDE.md
+- Three to seven project principles written down, verifiable, ready for PROJECT.md
 - The P1 user story is served first; nothing is over-engineered for a P3 story
 - ARCHI.md saved in same directory as PRD
 </success_criteria>

@@ -84,7 +84,7 @@ rapporte, **pour chaque critère**, un verdict parmi trois :
   compte ni comme fait ni comme absent. Dis à l'utilisateur comment le mesurer.
 
 Puis fais tourner ce que le projet sait lancer — tableau `## Commandes` de
-`CLAUDE.md` : typecheck, lint, tests, build. Note le résultat brut. Un tableau
+`PROJECT.md` : typecheck, lint, tests, build. Note le résultat brut. Un tableau
 `Commandes` à moitié faux fait « valider dans le vide » : si une commande
 n'existe pas, dis-le, ne l'invente pas.
 

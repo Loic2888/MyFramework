@@ -10,18 +10,26 @@ type: rule
 
 ## Ce qu'est la constitution
 
-Elle n'est pas un fichier de plus. **C'est ce qui est déjà écrit dans le
-`CLAUDE.md` du projet**, dans trois sections, et rien d'autre :
+Elle n'est pas un fichier de plus. **C'est ce qui est déjà écrit dans
+`CLAUDE.md` et `PROJECT.md`**, dans ces sections, et rien d'autre :
 
-| Section de `CLAUDE.md` | Ce qu'elle porte |
+| Fichier · section | Ce qu'elle porte |
 |---|---|
-| `🥇 Garde-fous` | Ce qui ne se contourne jamais, y compris hors code (branches, PR, secrets) |
-| `📐 Règles produit` | Les 8 arbitrages valables pour tout projet — détail dans `produit.md` |
-| `⚖️ Principes de ce projet` | Ce qui a été décidé **pour celui-ci**, au moment du PRD et de l'architecture |
+| `CLAUDE.md` · `🥇 Garde-fous` | Ce qui ne se contourne jamais, y compris hors code (branches, PR, secrets) |
+| `CLAUDE.md` · `📐 Règles produit` | Les 8 arbitrages valables pour tout projet — détail dans `produit.md` |
+| `PROJECT.md` · `Garde-fou propre au projet` | La contrainte non négociable qui ne vaut que pour ce projet |
+| `PROJECT.md` · `⚖️ Principes de ce projet` | Ce qui a été décidé **pour celui-ci**, au moment du PRD et de l'architecture |
+| `PROJECT.md` · `Dérogations` | Les règles produit levées pour ce projet, chacune avec sa raison |
 
 Le choix de ne pas créer un `CONSTITUTION.md` séparé est délibéré : `CLAUDE.md`
-est le **seul** fichier dont le chargement est garanti à chaque session. Une
-constitution que personne ne charge ne contraint personne.
+est le **seul** fichier dont le chargement est garanti à chaque session, et il
+importe `PROJECT.md` (ligne `@PROJECT.md`). Une constitution que personne ne
+charge ne contraint personne.
+
+La partie commune (`CLAUDE.md`) appartient au kit et se met à jour avec lui ;
+la partie propre (`PROJECT.md`) appartient au projet et le kit n'y touche
+jamais. C'est pourquoi on n'amende jamais `CLAUDE.md` : on déroge dans
+`PROJECT.md`.
 
 ## Le problème qu'elle résout
 
@@ -77,7 +85,8 @@ l'utilisateur de choisir :
 
 1. **Changer le livrable** pour respecter la règle — le cas normal.
 2. **Amender la constitution** : la règle était mal calibrée pour ce projet.
-   Elle se modifie **dans `CLAUDE.md`**, avec la raison écrite à côté. Une
+   Elle se modifie **dans `PROJECT.md`** — un principe, ou une ligne de
+   `Dérogations` pour une règle produit — avec la raison écrite à côté. Une
    règle qu'on contourne en silence est pire que pas de règle : elle apprend à
    la session suivante qu'on peut contourner.
 3. **Acter une exception ponctuelle**, tracée à l'endroit du livrable —
@@ -88,7 +97,7 @@ personne ne relise le tableau.
 
 ## Les principes propres au projet
 
-La section `⚖️ Principes de ce projet` de `CLAUDE.md` est vide à
+La section `⚖️ Principes de ce projet` de `PROJECT.md` est vide à
 l'installation. Elle se remplit **au moment du PRD et de l'architecture**, avec
 ce qui a été tranché et qu'on ne veut plus rediscuter à chaque tâche.
 

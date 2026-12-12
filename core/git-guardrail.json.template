@@ -1,0 +1,7 @@
+{
+  "_aide": "Configuration du garde-fou git (.claude/hooks/git-guardrail.py). Ce fichier est a toi : le kit ne le réécrit jamais. Exemple de promotion : protected = [main, master, production] et promotions = [[main, production]] (la prod est un fast-forward de main). Fichier absent ou illisible : valeurs par défaut.",
+  "protected": ["main", "master"],
+  "promotions": [],
+  "enforce_conventional_commits": true,
+  "branch_hint": "<user>/<id-ticket>-<slug>"
+}

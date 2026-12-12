@@ -13,11 +13,13 @@ Version générique, zéro donnée d'entreprise dedans.
 | Fichier | Va où | Chargé quand |
 |---|---|---|
 | `CLAUDE.md` | **racine** du projet | À chaque démarrage de session, automatiquement |
+| `PROJECT.md`, `MEMORY.md` | **racine** du projet | Avec `CLAUDE.md`, qui les importe (`@PROJECT.md`, `@MEMORY.md`) |
 | `rules/git-pr.md` | `.claude/rules/` | Quand Claude en a besoin (pointé depuis `CLAUDE.md`) |
 | `rules/tickets.md` | `.claude/rules/` | Idem |
 | `rules/constitution.md` | `.claude/rules/` | Idem — ce qu'est la constitution du projet et le contrôle qui la fait appliquer |
 | `settings.json` | `.claude/` | Au démarrage — c'est lui qui branche le hook |
 | `hooks/git-guardrail.py` | `.claude/hooks/` | Avant **chaque** commande bash de Claude |
+| `git-guardrail.json` | `.claude/` | Lu par le hook à chaque commande — la configuration, à toi |
 
 Les garde-fous critiques sont volontairement **dans `CLAUDE.md`** et pas dans
 `rules/` : ce fichier est le seul dont le chargement est garanti à chaque
@@ -34,7 +36,7 @@ cd MyFramework
 ./install.sh /chemin/vers/le/projet
 ```
 
-Il place `CLAUDE.md` à la racine du projet, `rules/`, `hooks/` et
+Il place `CLAUDE.md` et `PROJECT.md` à la racine du projet, `rules/`, `hooks/` et
 `settings.json` dans `.claude/`, puis lance le `--selftest` du hook.
 
 ⚠️ **Si `.claude/settings.json` existe déjà**, il ne l'écrase pas : il affiche
@@ -49,21 +51,23 @@ un hook nouvellement déclaré demande une validation avant de s'activer.
 Un template à moitié rempli est pire que pas de template : Claude suit des règles
 fausses avec la même conviction que des vraies.
 
-1. **`CLAUDE.md`** — tous les `<…>`. En particulier le tableau **Commandes** :
+1. **`PROJECT.md`** — tous les `<…>`. En particulier le tableau **Commandes** :
    les noms doivent correspondre à ton `package.json`, sinon Claude « valide »
-   dans le vide.
-2. **`CLAUDE.md` garde-fou n°6** — ta règle non négociable propre au projet,
-   ou supprime la ligne.
+   dans le vide. `CLAUDE.md`, lui, n'a rien à remplir : il appartient au kit.
+2. **`PROJECT.md` · Garde-fou propre au projet** — ta règle non négociable
+   propre au projet, ou supprime la section.
 3. **`rules/tickets.md`** — le tracker, le projet, les domaines de labels.
    Supprime les sections qui ne s'appliquent pas.
-4. **`hooks/git-guardrail.py`**, bloc `CONFIG` en haut :
-   - `PROTECTED` — par défaut `main` et `master`
-   - `PROMOTIONS` — laisse vide sauf si tu as une branche de déploiement
-     (ex. prod en fast-forward de `main` : `PROTECTED` ajoute `"production"`,
-     et `PROMOTIONS = {("main", "production")}`)
-   - `ENFORCE_CONVENTIONAL_COMMITS` — passe à `False` si tu ne veux pas de
-     contrainte sur les messages
-   - `BRANCH_HINT` — le format affiché quand un push est refusé
+4. **`.claude/git-guardrail.json`** — la configuration du hook. Le fichier
+   est à toi, le kit ne le réécrit jamais ; le hook, lui, est au kit et se met
+   à jour. Absent ou illisible : les valeurs par défaut s'appliquent.
+   - `protected` — par défaut `["main", "master"]`
+   - `promotions` — laisse vide sauf si tu as une branche de déploiement
+     (ex. prod en fast-forward de `main` : `protected` ajoute `"production"`,
+     et `promotions` vaut `[["main", "production"]]`)
+   - `enforce_conventional_commits` — `false` si tu ne veux pas de contrainte
+     sur les messages
+   - `branch_hint` — le format affiché quand un push est refusé
 
 ## Ce que le hook bloque
 
@@ -87,7 +91,7 @@ echo "git push origin main"                   (une commande citée n'est pas ex�
 ```
 
 Le hook lit les refspecs plutôt que de chercher le mot « main » dans la ligne :
-c'est ce qui évite de bloquer une branche nommée `fix-main-menu`. Les 29 cas de
+c'est ce qui évite de bloquer une branche nommée `fix-main-menu`. Les 38 cas de
 test couvrent ces distinctions — lance `--selftest` après toute modification.
 
 ## Limites, dites franchement
@@ -101,9 +105,10 @@ test couvrent ces distinctions — lance `--selftest` après toute modification.
 - **La vérification des commits est statique.** Un message construit à
   l'exécution (`-m "$(...)"` sans heredoc) n'est pas inspectable, donc passe.
 - **Les fichiers de `rules/` ne sont pas garantis chargés.** Ce qui ne peut pas
-  être raté va dans `CLAUDE.md`. C'est aussi pourquoi la constitution du projet
-  — garde-fous, règles produit, principes — vit dans `CLAUDE.md` et pas dans un
-  fichier à part : `rules/constitution.md` ne porte que la **méthode** du
+  être raté va dans `CLAUDE.md` — ou dans `PROJECT.md`, qu'il importe. C'est
+  aussi pourquoi la constitution du projet — garde-fous, règles produit,
+  principes, dérogations — vit dans ces deux fichiers et pas dans un fichier à
+  part : `rules/constitution.md` ne porte que la **méthode** du
   contrôle, jamais les règles elles-mêmes.
 - **Le contrôle constitutionnel n'est pas un hook.** Contrairement au garde-fou
   git, rien ne l'exécute de force : c'est une consigne, et une consigne peut

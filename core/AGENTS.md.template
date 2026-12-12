@@ -1,7 +1,8 @@
 # AGENTS.md — <NOM DU PROJET>
 
-Comment on modifie ce projet. Le **quoi** est dans [`CLAUDE.md`](CLAUDE.md),
-le **passé** dans [`MEMORY.md`](MEMORY.md). Ici, c'est le **comment**.
+Comment on modifie ce projet. Le **quoi** est dans [`PROJECT.md`](PROJECT.md),
+le **passé** dans [`MEMORY.md`](MEMORY.md), les règles communes à tous les
+projets dans [`CLAUDE.md`](CLAUDE.md). Ici, c'est le **comment**.
 
 Ce fichier s'adresse autant à un agent qu'à un humain.
 
@@ -20,7 +21,7 @@ Concrètement, trois obligations remplacent les questions qu'on ne te pose plus.
 Un travail n'est pas fini quand le code est écrit. Il est fini quand :
 
 ```
-<commande de typecheck>   ← les 4 sont dans le tableau Commandes de CLAUDE.md
+<commande de typecheck>   ← les 4 sont dans le tableau Commandes de PROJECT.md
 <commande de lint>
 <commande de tests>
 <commande de build>
@@ -101,7 +102,7 @@ La classe détermine le niveau de prudence.
 Ce qui définit le comportement de toutes les sessions. Une erreur se propage
 partout.
 
-- `CLAUDE.md`, `AGENTS.md`, `MEMORY.md`
+- `CLAUDE.md`, `PROJECT.md`, `AGENTS.md`, `MEMORY.md`
 - `.claude/rules/**`, `.claude/settings.json`, `.claude/hooks/**`
 - `.claude/agents/**` s'ils existent
 

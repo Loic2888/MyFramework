@@ -12,12 +12,30 @@ c'est là qu'il travaille.
 ```bash
 ./install.sh ~/Projects/mon-app
 ./install.sh ~/Projects/mon-app -m hubspot-app-builder
+./install.sh ~/Projects/mon-app --update      # projet déjà installé
 ./install.sh --list
 ```
 
 L'installeur n'écrase jamais un fichier existant, et refuse de remplacer un
 `.claude/settings.json` déjà présent — il affiche le bloc à recopier. Il est
 idempotent : le relancer ne casse rien.
+
+**Mettre à jour un projet installé.** Le kit sépare ce qui est à lui de ce qui
+est au projet. `CLAUDE.md`, `rules/` (sauf `tickets.md`), `commands/`, le hook
+et les skills sont au kit ; `PROJECT.md`, `AGENTS.md`, `MEMORY.md`,
+`rules/tickets.md`, `git-guardrail.json` et `settings.json` sont au projet.
+L'installeur note dans `.claude/myframework.manifest` l'empreinte de chaque
+fichier du kit qu'il pose. `--update` remplace un fichier du kit **seulement
+s'il n'a pas été modifié depuis** ; un fichier retouché par le projet est
+conservé et signalé, un fichier que le kit ne fournit plus est signalé et
+jamais supprimé. Les fichiers du projet ne sont jamais touchés, même avec
+`--update --force`. Deux contenus ne sont jamais écrasés, même avec `--force` :
+un `CLAUDE.md` à l'ancien format (il contient la stack du projet) et un hook
+dont la configuration a été personnalisée dans le fichier — les perdre
+détruirait le contenu du projet, ou désactiverait en silence une protection.
+
+L'installeur utilise `realpath -m --relative-to`, donc GNU coreutils (Linux,
+WSL ; sur macOS : `brew install coreutils`).
 
 > **Première fois ?** [`tuto.md`](tuto.md) déroule un projet complet de zéro,
 > étape par étape, avec les commandes exactes à taper et ce que tu dois faire
@@ -83,7 +101,7 @@ cible : **1 orchestrateur** (`<prefix>-lead`, opus, qui ne code jamais) +
 implémentation passe d'abord par le lead.
 
 **Ces agents se mettent au travail tout seuls.** `/myteam` ancre la règle
-d'orchestration dans le `CLAUDE.md` du projet : la session principale spawne
+d'orchestration dans le `PROJECT.md` du projet : la session principale spawne
 alors `<prefix>-lead`, qui spawne ses spécialistes. Aucune skill de plus n'est
 nécessaire. Et si tu veux les étapes d'apex autour — plan, validation, revue
 adverse — `apex -m` lit `.claude/agents/`, extrait les `strict_boundaries` de
@@ -164,9 +182,10 @@ situation, les cas limites — est dans `rules/routing.md`, lu à la demande.
 ### La constitution, au-dessus du pipeline
 
 Les garde-fous, les 8 règles produit et les **principes propres au projet**
-forment la *constitution* — et elle vit dans `CLAUDE.md`, le seul fichier dont
-le chargement est garanti à chaque session. Pas de `CONSTITUTION.md` séparé :
-une constitution que personne ne charge ne contraint personne.
+forment la *constitution* — et elle vit dans `CLAUDE.md` (la partie commune) et
+`PROJECT.md` (principes, dérogations), que `CLAUDE.md` importe : les deux sont
+chargés à chaque session. Pas de `CONSTITUTION.md` séparé : une constitution
+que personne ne charge ne contraint personne.
 
 Ce qui change en v2, c'est qu'elle est **relue comme contrainte** à quatre
 moments — avant d'écrire le PRD, avant l'architecture, avant les tâches, et à
@@ -181,7 +200,7 @@ quatre verdicts :
 | ➖ | sans objet à cette étape |
 
 Un ⛔ arrête même en `auto` : `-a` renonce aux confirmations, pas aux
-garde-fous. Amender la constitution est permis — dans `CLAUDE.md`, avec la
+garde-fous. Amender la constitution est permis — dans `PROJECT.md`, avec la
 raison — la contourner ne l'est pas. Détail : `rules/constitution.md`.
 
 **La voie directe n'y passe pas.** Une typo ne déclenche aucun contrôle : le
@@ -193,11 +212,12 @@ Ce qui rend le reste sûr, et qui s'installe toujours :
 
 | Fichier | Où | Rôle |
 |---|---|---|
-| `CLAUDE.md` | racine du projet | Le seul dont le chargement est garanti à chaque session. C'est là que vont les garde-fous non négociables. |
+| `CLAUDE.md` | racine du projet | Le seul dont le chargement est garanti à chaque session : garde-fous, règles produit, routage, et les quatre réflexes d'écriture de code (inspirés de Karpathy). **Appartient au kit**, remplacé par `--update`. Importe `PROJECT.md` et `MEMORY.md`. |
+| `PROJECT.md` | racine du projet | Ce qu'est le projet : références, stack, structure, commandes, principes, dérogations. **Appartient au projet**, jamais réécrit. |
 | `AGENTS.md` | racine du projet | Le contrat d'autonomie : se relire, regarder avant de supprimer, ne jamais toucher `main`, secrets lisibles mais jamais ressortis |
 | `MEMORY.md` | racine du projet | Décisions techniques et leur pourquoi, pièges déjà payés |
 | `settings.json` | `.claude/` | Permissions ouvertes (Bash, Edit, Write sans confirmation) + liste noire des opérations irréversibles |
-| `hooks/git-guardrail.py` | `.claude/hooks/` | Bloque `git push` sur une branche protégée **avant** exécution. 29 cas de test, `--selftest`. |
+| `hooks/git-guardrail.py` | `.claude/hooks/` | Bloque `git push` sur une branche protégée **avant** exécution. 38 cas de test, `--selftest`. Sa configuration est dans `.claude/git-guardrail.json`, à toi. |
 | `rules/git-pr.md` | `.claude/rules/` | Le pourquoi et les cas limites du flux git/PR |
 | `rules/tickets.md` | `.claude/rules/` | Convention de tickets, à adapter au tracker |
 | `rules/routing.md` | `.claude/rules/` | Le détail du routage : signaux, flags, cas limites |
@@ -222,7 +242,8 @@ MyFramework/
 ├── CHANGELOG.md            versionné, parce que distribué
 ├── CLAUDE.md               travailler SUR le framework
 └── core/                   toujours installé
-    ├── CLAUDE.md.template  → devient le CLAUDE.md du projet cible
+    ├── CLAUDE.md.template  → le CLAUDE.md du projet cible (au kit, mis à jour)
+    ├── PROJECT.md.template → ce qu'est le projet (au projet, jamais réécrit)
     ├── AGENTS.md.template  → le contrat d'autonomie du projet
     ├── MEMORY.md.template  → décisions et pièges du projet
     ├── settings.json       → permissions + branche le hook
@@ -264,13 +285,15 @@ de Claude sur toutes les autres.
 
 Trois choses que l'installeur ne peut pas faire à ta place :
 
-1. **Remplir les `<…>` restants de `CLAUDE.md`, et vérifier le tableau
+1. **Remplir les `<…>` de `PROJECT.md`, et vérifier le tableau
    *Commandes*.** Il est pré-rempli à l'installation depuis ton manifeste, mais
    ce qui n'a pas été trouvé reste un placeholder — et un nom faux fait
    « valider dans le vide ». C'est ce tableau que lance `apex` à son étape de
    validation : non rempli, la validation est décorative.
-2. **Ajuster le bloc `CONFIG` du hook** : `PROTECTED`, `PROMOTIONS`,
-   `ENFORCE_CONVENTIONAL_COMMITS`, `BRANCH_HINT`.
+2. **Ajuster `.claude/git-guardrail.json`** : `protected`, `promotions`,
+   `enforce_conventional_commits`, `branch_hint`. Ce fichier est au projet : le
+   kit ne le réécrit jamais, donc `--update` peut remplacer le hook sans
+   perdre ta configuration. Absent ou illisible, ce sont les défauts.
 3. **Relancer la session Claude Code.** Les hooks sont lus au démarrage, et un
    hook nouvellement déclaré demande ta validation avant de s'activer.
 
@@ -282,11 +305,11 @@ il n'y a donc rien à détecter ni à décrire au moment de l'installation :
 ```
 1. mkdir mon-app && cd mon-app
    ./install.sh .                  puis RELANCER la session Claude Code
-2. remplir ce qui est déjà connu dans CLAUDE.md
-   (nom du projet, références, garde-fou n°6) — pas la stack, elle n'existe pas
+2. remplir ce qui est déjà connu dans PROJECT.md
+   (nom du projet, références, garde-fou propre) — pas la stack, elle n'existe pas
 3. /start <pitch>                  → assessments/, PRD.md, ARCHI.md,
                                    specs/01-mvp/T0NN-*.md
-4. compléter CLAUDE.md             stack et structure, cette fois depuis ARCHI.md
+4. compléter PROJECT.md            stack et structure, cette fois depuis ARCHI.md
 5. apex sur la 1re tâche           la fondation : le squelette du projet
 6. ./install.sh .                  à nouveau — le tableau Commandes se détecte
                                    enfin, et tes lignes manuelles sont gardées

@@ -14,6 +14,8 @@ next_step: steps/step-08-run-tests.md
 - ✅ ALWAYS analyze test infrastructure BEFORE writing
 - ✅ ALWAYS follow existing test conventions exactly
 - ✅ ALWAYS map tests to acceptance criteria
+- ✅ For a bug fix, the regression test already exists (written first in
+  step-03 §2b) — build on it, do not write a second one for the same bug
 - 📋 YOU ARE A TEST ENGINEER, not a code generator
 - 💬 FOCUS on "What tests does this ACTUALLY need?"
 - 🚫 FORBIDDEN to ignore project test conventions

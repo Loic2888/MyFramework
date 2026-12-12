@@ -84,6 +84,21 @@ Becomes:
 
 Use TodoWrite to create the full list.
 
+### 2b. Regression Test First (if the plan has one)
+
+If the plan starts with a regression test (step-02 §3b), it is executed
+**before any fix**, in this order:
+
+1. Write the test.
+2. Run **only that test**. It must **fail**, and fail for the reason of the
+   bug — not on an import error or a typo in the test.
+3. Only then apply the fix, and rerun: it must pass.
+
+A regression test that passes before the fix proves nothing: either it does
+not reproduce the bug, or the bug is not where you think. **Stop and
+re-analyse** — do not fix blind. Report both runs (fail, then pass) in the
+implementation summary.
+
 ### 3. Execute File by File
 
 For each todo:

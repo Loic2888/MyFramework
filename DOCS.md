@@ -264,7 +264,8 @@ Il n'existe pas de « fini à 95 % ».
 
 ## 8 — Les règles du projet (la « constitution »)
 
-Chaque projet a ses règles de base, écrites dans le fichier `CLAUDE.md` que
+Chaque projet a ses règles de base, écrites dans les fichiers `CLAUDE.md` (les
+règles communes à tous les projets) et `PROJECT.md` (celles de ton projet), que
 Claude relit à chaque session. Elles réunissent trois choses :
 les garde-fous de sécurité, les 8 règles produit ci-dessous, et les règles
 propres à ton projet.
